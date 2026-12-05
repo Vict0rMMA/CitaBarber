@@ -1,5 +1,7 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { Brand } from '@/components/Brand';
 import { CancelForm } from '@/components/CancelForm';
 import { DayPicker } from '@/components/DayPicker';
 import { api } from '@/lib/api';
@@ -42,16 +44,28 @@ export default function BarberPanel() {
     }
   }
 
+  async function confirm(id: string) {
+    try {
+      await api(`/api/appointments/${id}/confirm`, { method: 'POST' });
+      load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   if (auth === null) return null;
   if (!auth) return <Login onLogin={load} />;
 
   const booked = agenda?.slots.filter((s) => s.status === 'booked').length ?? 0;
+  const pending = agenda?.slots.filter((s) => s.appointment && !s.appointment.confirmed).length ?? 0;
 
   return (
+    <>
+    <nav className="nav"><Brand /><span className="muted">Panel del barbero</span></nav>
     <main className="wrap">
       <header className="top">
         <div>
-          <p className="muted">Panel del barbero</p>
+          <p className="eyebrow">Hola,</p>
           <h1>{agenda?.name}</h1>
         </div>
         <button className="btn ghost" onClick={async () => { await api('/api/barber/login', { method: 'DELETE' }); setAuth(false); }}>
@@ -69,7 +83,7 @@ export default function BarberPanel() {
       {tab === 'agenda' ? (
         <section className="card">
           <DayPicker value={date} onChange={setDate} />
-          <p className="muted">{booked} cita(s) este día</p>
+          <p className="muted">{booked} cita(s) este día{pending > 0 && <> · <strong className="gold">{pending} por confirmar</strong></>}</p>
           {!agenda?.slots.length && <p className="muted">No trabajas este día.</p>}
           {agenda?.slots.map((s) => (
             <div key={s.time} className={`row turn ${s.status}`}>
@@ -83,7 +97,12 @@ export default function BarberPanel() {
                     </a>
                   </div>
                   {new Date(s.startsAt).getTime() > Date.now() && (
-                    <CancelForm onConfirm={(r) => cancel(s.appointment!.id, r)} />
+                    <div className="actions">
+                      {s.appointment.confirmed
+                        ? <span className="badge ok">Confirmada</span>
+                        : <button className="btn" onClick={() => confirm(s.appointment!.id)}>Aceptar</button>}
+                      <CancelForm onConfirm={(r) => cancel(s.appointment!.id, r)} />
+                    </div>
                   )}
                 </>
               ) : (
@@ -96,34 +115,39 @@ export default function BarberPanel() {
         <ScheduleEditor onSaved={() => { setTab('agenda'); load(); }} />
       )}
     </main>
+    </>
   );
 }
 
 function Login({ onLogin }: { onLogin: () => void }) {
-  const [phone, setPhone] = useState('');
-  const [pin, setPin] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   return (
+    <>
+    <nav className="nav"><Brand /><Link href="/" className="nav-link">Ver como cliente</Link></nav>
     <main className="wrap center">
       <form
         className="card auth"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true); setError('');
-          try { await api('/api/barber/login', { method: 'POST', body: JSON.stringify({ phone, pin }) }); onLogin(); }
+          try { await api('/api/barber/login', { method: 'POST', body: JSON.stringify({ email, password }) }); onLogin(); }
           catch (err) { setError((err as Error).message); }
           finally { setBusy(false); }
         }}
       >
         <h1>Ingreso barbero</h1>
-        <input placeholder="Celular" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <input placeholder="PIN (6 dígitos)" inputMode="numeric" type="password" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} />
+        <p className="muted">Entra con tu correo para gestionar tus citas: aceptar, cancelar y definir tu horario.</p>
+        <input placeholder="Correo" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input placeholder="Contraseña" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <p className="alert err">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Ingresando…' : 'Entrar'}</button>
       </form>
     </main>
+    </>
   );
 }
 

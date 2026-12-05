@@ -1,5 +1,7 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { Brand } from '@/components/Brand';
 import { CancelForm } from '@/components/CancelForm';
 import { DayPicker } from '@/components/DayPicker';
 import { SlotGrid } from '@/components/SlotGrid';
@@ -9,7 +11,7 @@ import type { Barber, Slot } from '@/lib/types';
 import { cleanText, normalizePhone } from '@/lib/validate';
 
 type Client = { name: string; phone: string };
-type Booking = { id: string; token: string; startsAt: string; barberName: string };
+type Booking = { id: string; token: string; startsAt: string; barberName: string; confirmed?: boolean };
 type Msg = { ok: boolean; text: string } | null;
 
 const store = {
@@ -20,8 +22,7 @@ const store = {
 };
 
 export default function Home() {
-  const [client, setClient] = useState<Client | null>(null);
-  const [ready, setReady] = useState(false);
+  const [client, setClient] = useState<Client>({ name: '', phone: '' });
   const [barbers, setBarbers] = useState<Barber[]>([]);
   const [barberId, setBarberId] = useState('');
   const [date, setDate] = useState(todayBogota);
@@ -32,16 +33,24 @@ export default function Home() {
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
 
+  const saveBookings = (list: Booking[]) => { setBookings(list); store.set('citas', list); };
+
   useEffect(() => {
-    setClient(store.get<Client | null>('cliente', null));
-    setBookings(store.get<Booking[]>('citas', []).filter((b) => new Date(b.startsAt).getTime() > Date.now()));
-    setReady(true);
+    setClient(store.get<Client>('cliente', { name: '', phone: '' }));
+    const mine = store.get<Booking[]>('citas', []).filter((b) => new Date(b.startsAt).getTime() > Date.now());
+    setBookings(mine);
+    // trae el estado actual (pendiente / confirmada / cancelada por el barbero)
+    Promise.all(
+      mine.map((b) =>
+        api<{ status: string; confirmed: boolean }>(`/api/appointments/${b.id}/status?token=${b.token}`)
+          .then((s) => (s.status === 'booked' ? { ...b, confirmed: s.confirmed } : null))
+          .catch(() => b),
+      ),
+    ).then((list) => saveBookings(list.filter(Boolean) as Booking[]));
     api<Barber[]>('/api/barbers')
       .then((b) => { setBarbers(b); if (b[0]) setBarberId(b[0].id); })
       .catch((e) => setMsg({ ok: false, text: e.message }));
   }, []);
-
-  const saveBookings = (list: Booking[]) => { setBookings(list); store.set('citas', list); };
 
   const loadSlots = useCallback(async () => {
     if (!barberId) return;
@@ -54,20 +63,25 @@ export default function Home() {
   useEffect(() => {
     setPicked(null);
     loadSlots();
-    const t = setInterval(loadSlots, 30_000); // refresca turnos ocupados
+    const t = setInterval(loadSlots, 30_000);
     return () => clearInterval(t);
   }, [loadSlots]);
 
   async function book() {
-    if (!client || !picked) return;
+    if (!picked) return;
+    const name = cleanText(client.name, 2, 60);
+    const phone = normalizePhone(client.phone);
+    if (!name) return setMsg({ ok: false, text: 'Escribe tu nombre' });
+    if (!phone) return setMsg({ ok: false, text: 'Celular inválido (10 dígitos, empieza por 3)' });
     setBusy(true); setMsg(null);
     try {
       const b = await api<Booking>('/api/appointments', {
         method: 'POST',
-        body: JSON.stringify({ ...client, barberId, date, time: picked.time }),
+        body: JSON.stringify({ name, phone, barberId, date, time: picked.time }),
       });
+      store.set('cliente', { name, phone });
       saveBookings([...bookings, b]);
-      setMsg({ ok: true, text: `Cita confirmada con ${b.barberName}: ${fmtDateTime(b.startsAt)}` });
+      setMsg({ ok: true, text: `Cita solicitada con ${b.barberName} para ${fmtDateTime(b.startsAt)}. Queda pendiente hasta que el barbero la acepte.` });
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
     } finally {
@@ -88,82 +102,81 @@ export default function Home() {
     }
   }
 
-  if (!ready) return null;
-  if (!client) return <ClientForm onSubmit={(c) => { store.set('cliente', c); setClient(c); }} />;
-
   return (
-    <main className="wrap">
-      <header className="top">
-        <div>
-          <p className="muted">Hola,</p>
-          <h1>{client.name}</h1>
-        </div>
-        <button className="btn ghost" onClick={() => { localStorage.removeItem('cliente'); setClient(null); }}>Cambiar</button>
-      </header>
+    <>
+      <nav className="nav">
+        <Brand />
+        <Link href="/barbero" className="nav-link">Acceso barbero</Link>
+      </nav>
 
-      {msg && <p className={`alert ${msg.ok ? 'ok' : 'err'}`}>{msg.text}</p>}
-
-      {bookings.length > 0 && (
-        <section className="card">
-          <h2>Mis citas</h2>
-          {bookings.map((b) => (
-            <div key={b.id} className="row">
-              <div><strong>{fmtDateTime(b.startsAt)}</strong><p className="muted">{b.barberName}</p></div>
-              <CancelForm onConfirm={(r) => cancel(b, r)} />
-            </div>
-          ))}
+      <main className="wrap">
+        <section className="hero">
+          <p className="eyebrow">Reserva en línea</p>
+          <h1>Tu corte, a tu hora.</h1>
+          <p className="muted">Elige barbero, día y horario. Sin llamadas ni esperas.</p>
         </section>
-      )}
 
-      <section className="card">
-        <h2>Agendar</h2>
-        {barbers.length > 1 && (
-          <div className="chips">
-            {barbers.map((b) => (
-              <button key={b.id} className={`chip ${b.id === barberId ? 'active' : ''}`} onClick={() => setBarberId(b.id)}>
-                {b.name}
-              </button>
-            ))}
+        {msg && <p className={`alert ${msg.ok ? 'ok' : 'err'}`} onClick={() => setMsg(null)}>{msg.text}</p>}
+
+        <div className="layout">
+          <div className="col">
+        <section className="card">
+          <h2><span className="step">1</span> Barbero</h2>
+          {barbers.length === 0 ? <p className="muted">Cargando…</p> : (
+            <div className="chips">
+              {barbers.map((b) => (
+                <button key={b.id} className={`chip ${b.id === barberId ? 'active' : ''}`} onClick={() => setBarberId(b.id)}>
+                  {b.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="card">
+          <h2><span className="step">2</span> Día</h2>
+          <DayPicker value={date} onChange={setDate} />
+        </section>
+
+        <section className="card">
+          <h2><span className="step">3</span> Hora</h2>
+          <SlotGrid slots={slots} loading={loading} selected={picked?.time} onPick={setPicked} />
+        </section>
+
           </div>
+          <aside className="col aside">
+        {picked ? (
+          <section className="card">
+            <h2><span className="step">4</span> Tus datos</h2>
+            <input placeholder="Nombre" value={client.name} onChange={(e) => setClient({ ...client, name: e.target.value })} autoComplete="name" />
+            <input placeholder="Celular" value={client.phone} onChange={(e) => setClient({ ...client, phone: e.target.value })} inputMode="tel" autoComplete="tel" />
+            <button className="btn block" disabled={busy} onClick={book}>
+              {busy ? 'Agendando…' : `Reservar ${fmt12(picked.time)}`}
+            </button>
+          </section>
+        ) : (
+          <p className="card muted">Elige una hora para continuar con tu reserva.</p>
         )}
-        <DayPicker value={date} onChange={setDate} />
-        <SlotGrid slots={slots} loading={loading} selected={picked?.time} onPick={setPicked} />
-      </section>
+        {bookings.length > 0 && (
+          <section className="card">
+            <h2>Mis citas</h2>
+            {bookings.map((b) => (
+              <div key={b.id} className="row">
+                <div className="grow">
+                  <strong>{fmtDateTime(b.startsAt)}</strong>
+                  <p className="muted">{b.barberName}</p>
+                  <span className={`badge ${b.confirmed ? 'ok' : 'wait'}`}>{b.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span>
+                </div>
+                <CancelForm onConfirm={(r) => cancel(b, r)} />
+              </div>
+            ))}
+          </section>
+        )}
 
-      {picked && (
-        <div className="sheet">
-          <span>Reservar <strong>{fmt12(picked.time)}</strong></span>
-          <button className="btn" disabled={busy} onClick={book}>{busy ? 'Agendando…' : 'Confirmar'}</button>
+          </aside>
         </div>
-      )}
-    </main>
-  );
-}
-
-function ClientForm({ onSubmit }: { onSubmit: (c: Client) => void }) {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [error, setError] = useState('');
-
-  return (
-    <main className="wrap center">
-      <form
-        className="card auth"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const n = cleanText(name, 2, 60);
-          const p = normalizePhone(phone);
-          if (!n) return setError('Escribe tu nombre');
-          if (!p) return setError('Celular inválido (10 dígitos, empieza por 3)');
-          onSubmit({ name: n, phone: p });
-        }}
-      >
-        <h1>Agenda tu corte</h1>
-        <input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-        <input placeholder="Celular" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" />
-        {error && <p className="alert err">{error}</p>}
-        <button className="btn">Continuar</button>
-      </form>
-    </main>
+      </main>
+      <footer className="foot muted">© CitaBarber</footer>
+    </>
   );
 }

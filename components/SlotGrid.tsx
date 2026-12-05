@@ -25,7 +25,7 @@ export function SlotGrid({ slots, loading, selected, onPick }: Props) {
         ))}
       </div>
       <div className="legend">
-        <span className="dot free" /> Libre <span className="dot booked" /> Ocupado <span className="dot past" /> Pasado
+        <span><i className="dot free" /> Libre</span><span><i className="dot booked" /> Ocupado</span><span><i className="dot past" /> Pasado</span>
       </div>
     </>
   );

@@ -47,6 +47,7 @@ export const POST = (req: Request) =>
         clientPhone: phone,
         startsAt: Timestamp.fromDate(startsAt),
         status: 'booked',
+        confirmed: false,
         cancelToken: token,
         createdAt: Timestamp.now(),
       });
@@ -55,7 +56,7 @@ export const POST = (req: Request) =>
     if (taken) return fail('Ese horario acaba de ser tomado', 409);
 
     const barber = (await barbers().doc(barberId).get()).data()!;
-    await notify(barber.phone, `📅 Nueva cita: ${name} (${phone}) el ${fmtDateTime(slot.startsAt)}.`);
+    await notify(barber.phone, `📅 Nueva cita por confirmar: ${name} (${phone}) el ${fmtDateTime(slot.startsAt)}. Entra a ${process.env.APP_URL ?? 'la app'}/barbero para aceptarla.`);
 
-    return json({ id: ref.id, token, startsAt: slot.startsAt, barberName: barber.name }, 201);
+    return json({ id: ref.id, token, startsAt: slot.startsAt, confirmed: false, barberName: barber.name }, 201);
   });

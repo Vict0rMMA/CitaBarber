@@ -1,13 +1,14 @@
-// Uso: node --env-file=.env.local scripts/crear-barbero.mjs "Carlos" 3001234567 123456
+// Uso: node --env-file=.env.local scripts/crear-barbero.mjs "Alejo" 3001234567 alejo@correo.com MiClave123
 import { randomBytes, scryptSync } from 'crypto';
 import { cert, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
-const [name, rawPhone, pin] = process.argv.slice(2);
+const [name, rawPhone, rawEmail, password] = process.argv.slice(2);
+const email = (rawEmail ?? '').trim().toLowerCase();
 const d = (rawPhone ?? '').replace(/\D/g, '');
 const phone = /^3\d{9}$/.test(d) ? `57${d}` : d;
-if (!name || !/^573\d{9}$/.test(phone) || !/^\d{6}$/.test(pin ?? '')) {
-  console.error('Uso: node --env-file=.env.local scripts/crear-barbero.mjs "Nombre" 3001234567 123456');
+if (!name || !/^573\d{9}$/.test(phone) || !/^\S+@\S+\.\S+$/.test(email) || (password ?? '').length < 8) {
+  console.error('Uso: node --env-file=.env.local scripts/crear-barbero.mjs "Nombre" 3001234567 correo@x.com clave(min 8)');
   process.exit(1);
 }
 initializeApp({
@@ -21,7 +22,8 @@ const salt = randomBytes(16).toString('hex');
 const ref = await getFirestore().collection('barbers').add({
   name,
   phone,
-  pinHash: `scrypt:${salt}:${scryptSync(pin, salt, 32).toString('hex')}`,
+  email,
+  pinHash: `scrypt:${salt}:${scryptSync(password, salt, 32).toString('hex')}`,
   slotMinutes: 30,
   active: true,
   availability: [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: '09:00', end: '19:00' })),
