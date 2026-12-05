@@ -1,0 +1,61 @@
+import { randomUUID } from 'crypto';
+import { Timestamp } from 'firebase-admin/firestore';
+import { appointments, barbers, db, slotLocks } from '@/lib/firebase';
+import { getDaySlots } from '@/lib/slots';
+import { fail, handle, json, readJson } from '@/lib/http';
+import { addDays, fmtDateTime, todayBogota } from '@/lib/time';
+import { cleanText, isDate, isHM, isId, normalizePhone } from '@/lib/validate';
+import { notify } from '@/lib/whatsapp';
+
+const MAX_ACTIVE_PER_CLIENT = 2;
+const MAX_DAYS_AHEAD = 30;
+
+export const POST = (req: Request) =>
+  handle(async () => {
+    const body = await readJson(req);
+    const name = cleanText(body?.name, 2, 60);
+    const phone = normalizePhone(body?.phone);
+    const { barberId, date, time } = body ?? {};
+    if (!name || !phone) return fail('Nombre o celular inválido');
+    if (!isId(barberId) || !isDate(date) || !isHM(time)) return fail('Datos de la cita inválidos');
+    if (date < todayBogota() || date > addDays(todayBogota(), MAX_DAYS_AHEAD)) return fail('Fecha fuera de rango');
+
+    const slots = await getDaySlots(barberId, date);
+    if (!slots) return fail('Barbero no disponible', 404);
+    const slot = slots.find((s) => s.time === time);
+    if (slot?.status !== 'free') return fail('Ese horario ya no está disponible', 409);
+
+    const active = await appointments()
+      .where('clientPhone', '==', phone)
+      .where('status', '==', 'booked')
+      .where('startsAt', '>=', Timestamp.now())
+      .count()
+      .get();
+    if (active.data().count >= MAX_ACTIVE_PER_CLIENT) return fail(`Máximo ${MAX_ACTIVE_PER_CLIENT} citas activas`, 429);
+
+    // El documento "lock" tiene un id fijo por barbero+turno: si ya existe, el turno fue tomado.
+    const startsAt = new Date(slot.startsAt);
+    const lockRef = slotLocks().doc(`${barberId}_${startsAt.getTime()}`);
+    const ref = appointments().doc();
+    const token = randomUUID();
+    const taken = await db().runTransaction(async (tx) => {
+      if ((await tx.get(lockRef)).exists) return true;
+      tx.set(lockRef, { appointmentId: ref.id });
+      tx.set(ref, {
+        barberId,
+        clientName: name,
+        clientPhone: phone,
+        startsAt: Timestamp.fromDate(startsAt),
+        status: 'booked',
+        cancelToken: token,
+        createdAt: Timestamp.now(),
+      });
+      return false;
+    });
+    if (taken) return fail('Ese horario acaba de ser tomado', 409);
+
+    const barber = (await barbers().doc(barberId).get()).data()!;
+    await notify(barber.phone, `📅 Nueva cita: ${name} (${phone}) el ${fmtDateTime(slot.startsAt)}.`);
+
+    return json({ id: ref.id, token, startsAt: slot.startsAt, barberName: barber.name }, 201);
+  });

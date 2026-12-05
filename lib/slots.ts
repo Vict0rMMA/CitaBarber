@@ -1,0 +1,44 @@
+import { appointments, barbers } from './firebase';
+import { dayRange, fmtHM, localDate, toMinutes, weekdayOf } from './time';
+import type { AvailabilityDay, Slot } from './types';
+
+/** Turnos del día para un barbero. null si el barbero no existe o está inactivo. */
+export async function getDaySlots(barberId: string, date: string, withClients = false): Promise<Slot[] | null> {
+  const [from, to] = dayRange(date);
+  const [barber, appts] = await Promise.all([
+    barbers().doc(barberId).get(),
+    appointments()
+      .where('barberId', '==', barberId)
+      .where('status', '==', 'booked')
+      .where('startsAt', '>=', from)
+      .where('startsAt', '<', to)
+      .get(),
+  ]);
+  const b = barber.data();
+  if (!b || !b.active) return null;
+
+  const step: number = b.slotMinutes;
+  const ranges = ((b.availability ?? []) as AvailabilityDay[])
+    .filter((d) => d.weekday === weekdayOf(date))
+    .sort((x, y) => x.start.localeCompare(y.start));
+  const now = Date.now();
+  const booked = new Map(appts.docs.map((d) => [d.get('startsAt').toMillis() as number, d]));
+  const slots: Slot[] = [];
+
+  for (const r of ranges) {
+    for (let m = toMinutes(r.start); m + step <= toMinutes(r.end); m += step) {
+      const time = fmtHM(m);
+      const start = localDate(date, time);
+      const a = booked.get(start.getTime());
+      slots.push({
+        time,
+        startsAt: start.toISOString(),
+        status: a ? 'booked' : start.getTime() <= now ? 'past' : 'free',
+        ...(a && withClients
+          ? { appointment: { id: a.id, clientName: a.get('clientName'), clientPhone: a.get('clientPhone') } }
+          : {}),
+      });
+    }
+  }
+  return slots;
+}
