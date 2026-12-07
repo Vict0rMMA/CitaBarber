@@ -647,3 +647,8 @@ html { scroll-padding-top: 12px; }
 .mine, .mine-card, .mine-card > *, .lookup, .lookup-row > * { min-width: 0; }
 .mine { box-sizing: border-box; }
 .mine-card .lk-card { max-width: 100%; }
+
+/* Los tres botones de la portada, del mismo rosa/rojo */
+.cta-row .btn, .cta-row .btn.ghost { background: #ff4d63; color: #1a0508; border: 0; box-shadow: 0 10px 22px -10px #ff4d63; }
+.cta-row .btn.ghost svg { color: #1a0508; }
+.cta-row .btn.ghost:hover:not(:disabled) { background: #ff6176; }
