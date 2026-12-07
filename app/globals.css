@@ -537,3 +537,11 @@ body::after { position: absolute; top: 0; left: 0; background: repeating-linear-
 html { background: var(--bg); }
 body { padding-top: env(safe-area-inset-top); }
 body::after { top: env(safe-area-inset-top); }
+
+/* Logo nuevo y títulos de la barra de arriba más grandes y en negrilla */
+.brand { gap: 10px; font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; }
+.brand svg { animation: none; filter: drop-shadow(0 6px 12px #ff4d6340); border-radius: 12px; }
+.brand b { font-weight: 800; color: var(--brass); }
+.nav-text { font-size: 1.02rem; font-weight: 700; color: var(--text); opacity: .85; }
+.nav-text:hover { opacity: 1; }
+.nav-link { font-size: 1rem; font-weight: 800; }

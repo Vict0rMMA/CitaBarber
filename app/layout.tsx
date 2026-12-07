@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
   appleWebApp: { capable: true, title: 'CitaBarber', statusBarStyle: 'black-translucent' },
 };
-export const viewport: Viewport = { themeColor: '#0f1b2d', width: 'device-width', initialScale: 1, viewportFit: 'cover', colorScheme: 'light dark' };
+export const viewport: Viewport = { themeColor: '#0b1220', width: 'device-width', initialScale: 1, viewportFit: 'cover', colorScheme: 'light dark' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
