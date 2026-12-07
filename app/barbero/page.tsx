@@ -7,6 +7,7 @@ import { DayPicker } from '@/components/DayPicker';
 import { Notice, type NoticeData } from '@/components/Notice';
 import { SwipeRow } from '@/components/SwipeRow';
 import { api } from '@/lib/api';
+import { useLive } from '@/lib/useLive';
 import { fmt12, todayBogota } from '@/lib/time';
 import type { AvailabilityDay, DayOverride, Slot } from '@/lib/types';
 
@@ -36,9 +37,9 @@ export default function BarberPanel() {
   useEffect(() => {
     setAgenda(null);
     load();
-    const t = setInterval(load, 30_000);
-    return () => clearInterval(t);
   }, [load]);
+  // La agenda se actualiza sola (cada 8 s y al volver a la pestaña), sin recargar
+  useLive(load, 8_000);
 
   async function cancel(id: string, reason: string) {
     try {

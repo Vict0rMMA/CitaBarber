@@ -429,3 +429,5 @@ body::after { position: absolute; top: 0; left: 0; background: repeating-linear-
 .art::after { content: ''; position: absolute; width: min(94%, 400px); aspect-ratio: 1; border-radius: 50%; border: 1px dashed #ffffff26; animation: turn 60s linear infinite; z-index: -1; }
 @media (min-width: 900px) { .hero-art { max-width: 430px; } .pole2 { height: 250px; } }
 @media (max-width: 520px) { .hsheen { display: none; } }
+
+.update-bar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; background: var(--navy); color: var(--on-navy); border: 0; border-radius: 999px; padding: 12px 20px; box-shadow: var(--sh); cursor: pointer; animation: rise .3s var(--ease) both; }

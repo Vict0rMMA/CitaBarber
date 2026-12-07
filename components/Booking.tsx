@@ -1,11 +1,12 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CancelForm } from '@/components/CancelForm';
 import { DayPicker } from '@/components/DayPicker';
 import { Notice, type NoticeData } from '@/components/Notice';
 import { SlotGrid } from '@/components/SlotGrid';
 import { Success, type Booked } from '@/components/Success';
 import { api } from '@/lib/api';
+import { useLive } from '@/lib/useLive';
 import { fmt12, fmtLong, todayBogota } from '@/lib/time';
 import type { Barber, Slot } from '@/lib/types';
 import { cleanText, normalizePhone } from '@/lib/validate';
@@ -68,20 +69,30 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
     return () => io.disconnect();
   }, []);
 
-  const loadSlots = useCallback(async () => {
+  const pickedRef = useRef<Slot | null>(null);
+  pickedRef.current = picked;
+  const loadSlots = useCallback(async (quiet = false) => {
     if (!barberId) return;
-    setLoading(true);
-    try { setSlots(await api<Slot[]>(`/api/slots?barberId=${barberId}&date=${date}`)); }
-    catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
-    finally { setLoading(false); }
+    if (!quiet) setLoading(true);
+    try {
+      const fresh = await api<Slot[]>(`/api/slots?barberId=${barberId}&date=${date}`);
+      setSlots((prev) => (JSON.stringify(prev) === JSON.stringify(fresh) ? prev : fresh));
+      const p = pickedRef.current;
+      if (quiet && p && fresh.find((s) => s.time === p.time)?.status !== 'free') {
+        setPicked(null);
+        setMsg({ ok: false, title: 'Ese turno se acaba de ocupar', text: 'Alguien lo tomó hace un momento. Elige otra hora, la lista ya está actualizada.' });
+      }
+    }
+    catch (e) { if (!quiet) setMsg({ ok: false, text: (e as Error).message }); }
+    finally { if (!quiet) setLoading(false); }
   }, [barberId, date]);
 
   useEffect(() => {
     setPicked(null);
     loadSlots();
-    const t = setInterval(loadSlots, 30_000);
-    return () => clearInterval(t);
   }, [loadSlots]);
+  // Se actualiza solo: cada 8 s mientras estás en la página y al volver a ella
+  useLive(() => loadSlots(true), 8_000);
 
   // Para 2 personas hacen falta dos turnos seguidos libres
   const stepMs = slots.length > 1 ? Math.min(...slots.slice(1).map((s, i) => new Date(s.startsAt).getTime() - new Date(slots[i].startsAt).getTime())) : 0;
