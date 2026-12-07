@@ -40,11 +40,6 @@ export default function Home() {
 
             <div className="art" aria-hidden>
               <div className="pole2" />
-              <svg className="stamp" viewBox="0 0 150 150">
-                <circle cx="75" cy="75" r="72" />
-                <defs><path id="ring" d="M75 75 m-52 0 a52 52 0 1 1 104 0 a52 52 0 1 1 -104 0" /></defs>
-                <text><textPath href="#ring">Sin llamadas · Sin cuentas · Gratis · </textPath></text>
-              </svg>
             </div>
           </header>
         </div>
