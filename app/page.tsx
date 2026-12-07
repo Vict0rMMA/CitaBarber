@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Booking } from '@/components/Booking';
+import { HeroArt } from '@/components/HeroArt';
 import { Brand } from '@/components/Brand';
 import { NextSlots } from '@/components/NextSlots';
 import { FAQ, GALLERY, TESTIMONIALS } from '@/lib/config';
@@ -39,7 +40,7 @@ export default function Home() {
             </div>
 
             <div className="art" aria-hidden>
-              <div className="pole-wrap"><div className="pole-cap top" /><div className="pole2" /><div className="pole-cap bot" /></div>
+              <HeroArt />
             </div>
           </header>
         </div>
