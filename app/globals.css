@@ -532,3 +532,8 @@ body::after { position: absolute; top: 0; left: 0; background: repeating-linear-
 .lk-card:nth-child(2) { animation-delay: .06s; }
 .lk-card:nth-child(3) { animation-delay: .12s; }
 .lk-card:nth-child(n+4) { animation-delay: .18s; }
+
+/* iPhone/Android instalada (pantalla completa): respetar la barra de estado y el notch */
+html { background: var(--bg); }
+body { padding-top: env(safe-area-inset-top); }
+body::after { top: env(safe-area-inset-top); }

@@ -504,19 +504,8 @@ function PushToggle() {
   }
 
   if (st === 'cargando' || !KEY) return null;
-  if (st === 'activo') {
-    return (
-      <section className="card push on">
-        <div className="row" style={{ border: 0, padding: 0 }}>
-          <span className="push-dot" aria-hidden />
-          <div className="grow"><strong>Avisos activados en este celular</strong><br /><span className="muted">Te llega una notificación con cada cita nueva o cancelada.</span></div>
-          <button className="btn ghost" disabled={busy} onClick={() => api('/api/barber/push', { method: 'POST', body: JSON.stringify({ test: true }) }).catch((e) => setMsg(e.message))}>Probar</button>
-          <button className="btn ghost" disabled={busy} onClick={disable}>Apagar</button>
-        </div>
-        {msg && <p className="alert err" role="alert">{msg}</p>}
-      </section>
-    );
-  }
+  // Ya activado: no se muestra más (solo si hay un error que contar)
+  if (st === 'activo') return msg ? <section className="card push"><p className="alert err" role="alert">{msg}</p></section> : null;
   return (
     <section className="card push">
       <div className="row" style={{ border: 0, padding: 0 }}>
