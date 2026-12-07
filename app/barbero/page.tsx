@@ -55,7 +55,6 @@ export default function BarberPanel() {
   }, [date]);
 
   useEffect(() => {
-    setAgenda(null);
     load();
   }, [load]);
   // La agenda se actualiza sola (cada 8 s y al volver a la pestaña), sin recargar

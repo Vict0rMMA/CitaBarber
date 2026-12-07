@@ -9,7 +9,7 @@ export async function getDaySlots(barberId: string, date: string, withClients = 
   return (await getDay(barberId, date, withClients))?.slots ?? null;
 }
 
-export async function getDay(barberId: string, date: string, withClients = false): Promise<{ slots: Slot[]; closed: DayClosed } | null> {
+export async function getDay(barberId: string, date: string, withClients = false): Promise<{ slots: Slot[]; closed: DayClosed; name: string } | null> {
   const [from, to] = dayRange(date);
   const [barber, appts] = await Promise.all([
     barbers().doc(barberId).get(),
@@ -49,5 +49,5 @@ export async function getDay(barberId: string, date: string, withClients = false
       });
     }
   }
-  return { slots, closed: slots.length ? null : override?.off ? 'off' : !override && ranges.length === 0 ? 'rest' : null };
+  return { name: b.name as string, slots, closed: slots.length ? null : override?.off ? 'off' : !override && ranges.length === 0 ? 'rest' : null };
 }
