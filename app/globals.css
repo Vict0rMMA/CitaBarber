@@ -123,9 +123,17 @@ h3 { font-size: 1.05rem; }
 .steps-inline li { counter-increment: s; }
 .steps-inline li::before { content: counter(s) '. '; color: #ff5a6e; font-weight: 700; }
 
-.art { position: relative; min-height: 280px; display: grid; place-items: center; }
-.pole2 { width: 86px; height: 300px; border-radius: 43px; border: 5px solid #ffffff26; position: relative; overflow: hidden; }
-.pole2::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, #ff4d63 0 18px, #ffffff 18px 36px, #3b63d6 36px 54px); background-size: 76.37px 76.37px; animation: spin 1.8s linear infinite; }
+.art { position: relative; min-height: 340px; display: grid; place-items: center; }
+.art::before { content: ''; position: absolute; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(closest-side, #ff4d6340, transparent); animation: glow 3.2s ease-in-out infinite; }
+.pole-wrap { position: relative; display: grid; justify-items: center; animation: bob 4.5s ease-in-out infinite; filter: drop-shadow(0 22px 22px #00000066); }
+.pole-cap { width: 112px; height: 22px; border-radius: 12px; background: linear-gradient(180deg, #f3f5fa, #aeb7c8 60%, #8892a8); position: relative; z-index: 2; }
+.pole-cap.top { margin-bottom: -6px; } .pole-cap.bot { margin-top: -6px; }
+.pole2 { width: 88px; height: 270px; position: relative; overflow: hidden; border-radius: 6px; background: #fff; }
+.pole2::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, #ff4d63 0 18px, #ffffff 18px 36px, #3b63d6 36px 54px); background-size: 76.37px 76.37px; animation: spin 1.4s linear infinite; }
+.pole2::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #00000055 0%, #ffffff00 22%, #ffffff66 34%, #ffffff00 48%, #ffffff00 70%, #00000066 100%); }
+.pole-wrap:hover .pole2::before { animation-duration: .6s; }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(4deg); } 50% { transform: translateY(-12px) rotate(4deg); } }
+@keyframes glow { 0%, 100% { opacity: .5; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
 @media (max-width: 899px) { .art { display: none; } }
 
 /* servicios: carta de barbería */
@@ -333,4 +341,5 @@ label.field { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 700; col
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .check-ring path { stroke-dashoffset: 0; }
+  .pole2::before { animation: spin 3s linear infinite !important; }
 }
