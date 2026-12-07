@@ -131,9 +131,9 @@ export function Booking() {
   return (
     <>
       <section className="sec" id="reservar" aria-labelledby="t-res">
-        <div className="sec-head center-head">
-          <p className="eyebrow">Paso a paso</p>
-          <h2 id="t-res">Reserva tu cita</h2>
+        <div className="sec-head">
+          <h2 id="t-res">Pide tu turno</h2>
+          <p className="muted">Escoge barbero, día y hora. Son cuatro pasos.</p>
         </div>
         <Notice value={msg} onClose={() => setMsg(null)} />
 
@@ -178,7 +178,7 @@ export function Booking() {
             <aside className="col aside" id="datos">
               {picked ? (
                 <section className="ticket" aria-labelledby="t-datos">
-                  <p className="eyebrow">Tu ticket</p>
+                  <p className="eyebrow">Tu turno</p>
                   <h3 id="t-datos">{fmt12(picked.time)}</h3>
                   <p className="ticket-sub">{fmtLong(picked.startsAt)}{mode === 'both' ? ' · 2 turnos seguidos' : ''}</p>
                   <div className="ticket-cut" aria-hidden />
@@ -198,7 +198,7 @@ export function Booking() {
                   </button>
                 </section>
               ) : (
-                <p className="ticket-empty muted">Elige una hora y aquí aparece tu ticket para reservar.</p>
+                <p className="ticket-empty muted">Elige una hora y aquí aparece tu turno para reservar.</p>
               )}
 
               {bookings.length > 0 && (

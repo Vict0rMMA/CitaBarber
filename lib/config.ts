@@ -4,13 +4,6 @@
  */
 export const BUSINESS = 'CitaBarber';
 
-export const SERVICES: { name: string; desc: string; min: number }[] = [
-  { name: 'Corte clásico', desc: 'Tijera o máquina, con acabado limpio y perfilado.', min: 30 },
-  { name: 'Corte + barba', desc: 'Corte completo y barba arreglada con toalla caliente.', min: 60 },
-  { name: 'Barba', desc: 'Perfilado y arreglo de barba.', min: 30 },
-  { name: 'Corte para niños', desc: 'Para los más pequeños de la casa. Si vienen dos, pide turno doble.', min: 30 },
-];
-
 /** Rutas de fotos en /public, por ejemplo '/cortes/1.jpg'. Vacío = la sección no se muestra. */
 export const GALLERY: { src: string; alt: string }[] = [];
 
