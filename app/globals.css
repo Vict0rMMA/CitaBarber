@@ -545,3 +545,7 @@ body::after { top: env(safe-area-inset-top); }
 .nav-text { font-size: 1.02rem; font-weight: 700; color: var(--text); opacity: .85; }
 .nav-text:hover { opacity: 1; }
 .nav-link { font-size: 1rem; font-weight: 800; }
+
+.pend h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.pend-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 480px) { .pend-row .grow { flex-basis: 100%; } .pend-row .btn { flex: 1; } }

@@ -13,8 +13,10 @@ import type { AvailabilityDay, DayOverride, Slot } from '@/lib/types';
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 type Agenda = { name: string; slots: Slot[] };
+type Pend = { id: string; clientName: string; clientPhone: string; bookedBy?: string; startsAt: string };
 type Aviso = { key: string; name: string; phone: string; startsAt: string; reason: string; who?: string };
 
+const localDay = (iso: string) => new Date(new Date(iso).getTime() - 5 * 3600_000).toISOString().slice(0, 10);
 const greetOf = (a: { clientName: string; bookedBy?: string }) => a.bookedBy ?? a.clientName;
 const wa = (phone: string, text: string) => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 const cancelText = (barber: string, v: Aviso) =>
@@ -43,9 +45,15 @@ export default function BarberPanel() {
   }); };
   const dropAviso = (key: string) => setAvisos((cur) => { const next = cur.filter((c) => c.key !== key); localStorage.setItem('avisos', JSON.stringify(next)); return next; });
 
+  const [pend, setPend] = useState<Pend[]>([]);
   const load = useCallback(async () => {
     try {
-      setAgenda(await api<Agenda>(`/api/barber/agenda?date=${date}`));
+      const [ag, pd] = await Promise.all([
+        api<Agenda>(`/api/barber/agenda?date=${date}`),
+        api<{ pending: Pend[] }>('/api/barber/pending').catch(() => null),
+      ]);
+      setAgenda(ag);
+      if (pd) setPend(pd.pending);
       setAuth(true);
     } catch (e) {
       const err = e as Error & { status?: number };
@@ -163,6 +171,22 @@ export default function BarberPanel() {
             <section className="card">
               <DayPicker value={date} onChange={setDate} />
             </section>
+
+            {pend.length > 0 && (
+              <section className="card pend" aria-label="Citas por confirmar">
+                <h3>Por confirmar <span className="badge wait">{pend.length}</span></h3>
+                {pend.map((p) => (
+                  <div className="row pend-row" key={p.id}>
+                    <div className="grow">
+                      <strong>{p.clientName}</strong>{p.bookedBy && p.bookedBy !== p.clientName ? <span className="muted"> · lo pidió {p.bookedBy}</span> : null}
+                      <br /><span className="muted">{fmtLong(p.startsAt)}</span>
+                    </div>
+                    <button className="btn ghost" onClick={() => setDate(localDay(p.startsAt))}>Ver día</button>
+                    <button className="btn ok" onClick={() => confirm(p.id)}>Aceptar</button>
+                  </div>
+                ))}
+              </section>
+            )}
 
             <div className="stats" aria-label="Resumen del día">
               <div className="stat"><strong>{agenda ? booked : '–'}</strong><span>Citas</span></div>
