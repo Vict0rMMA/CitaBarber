@@ -40,6 +40,8 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
   const [msg, setMsg] = useState<NoticeData>(null);
   const [busy, setBusy] = useState(false);
   const [heroOut, setHeroOut] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const wizRef = useRef<HTMLDivElement>(null);
 
   const saveBookings = (list: Booked[]) => { setBookings(list); store.set('citas', list); };
 
@@ -121,24 +123,31 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
 
   // Caché en memoria: al volver a un día ya visto se muestra al instante y se actualiza detrás
   const cache = useRef(new Map<string, { slots: Slot[]; closed: 'off' | 'rest' | null }>());
-  const loadSlots = useCallback(async (quiet = false) => {
+  const keyRef = useRef('');
+  const loadSlots = useCallback(async (quiet = false, fresh = false) => {
     if (!barberId) return;
     const key = `${barberId}|${date}`;
+    keyRef.current = key;
     const hit = cache.current.get(key);
     if (!quiet) {
       if (hit) { setSlots(hit.slots); setClosed(hit.closed); }
       else setLoading(true);
     }
     try {
-      const day = await api<{ slots: Slot[]; closed: 'off' | 'rest' | null }>(`/api/slots?barberId=${barberId}&date=${date}`);
-      const fresh = day.slots;
-      cache.current.set(key, { slots: fresh, closed: day.closed });
+      const day = await api<{ slots: Slot[]; closed: 'off' | 'rest' | null }>(`/api/slots?barberId=${barberId}&date=${date}${fresh ? '&fresh=1' : ''}`);
+      const next = day.slots;
+      cache.current.set(key, { slots: next, closed: day.closed });
+      if (keyRef.current !== key) return; // respuesta de otro día/barbero que llegó tarde: se ignora
       setClosed(day.closed);
-      setSlots((prev) => (JSON.stringify(prev) === JSON.stringify(fresh) ? prev : fresh));
+      setSlots((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
       const p = pickedRef.current;
-      if (quiet && p && fresh.find((s) => s.time === p.time)?.status !== 'free') {
+      const now = p ? next.find((x) => x.time === p.time) : undefined;
+      if (quiet && p && now?.status === 'booked') {
         setPicked(null);
         setMsg({ ok: false, title: 'Ese turno se acaba de ocupar', text: 'Alguien lo tomó hace un momento. Elige otra hora, la lista ya está actualizada.' });
+      } else if (quiet && p && now?.status === 'past') {
+        setPicked(null);
+        setMsg({ ok: false, title: 'Esa hora ya pasó', text: 'Elige otra hora disponible.' });
       }
       if (!quiet) {
         // Adelanta los dos días siguientes para que al tocarlos ya estén listos
@@ -192,7 +201,7 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
     } finally {
-      setBusy(false); setPicked(null); loadSlots();
+      setBusy(false); setPicked(null); loadSlots(false, true);
     }
   }
 
@@ -201,7 +210,7 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
       await api(`/api/appointments/${b.id}/cancel`, { method: 'POST', body: JSON.stringify({ token: b.token, reason }) });
       saveBookings(bookings.filter((x) => x.id !== b.id));
       setMsg({ ok: true, title: 'Cita cancelada', text: 'El turno quedó libre otra vez.' });
-      loadSlots();
+      loadSlots(false, true);
     } catch (e) {
       const err = e as Error & { status?: number };
       if (err.status === 404) saveBookings(bookings.filter((x) => x.id !== b.id));
@@ -209,6 +218,11 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
     }
   }
 
+  useEffect(() => { if (step === 4 && !picked) setStep(3); }, [step, picked]);
+  const goStep = (n: 1 | 2 | 3 | 4) => {
+    setStep(n);
+    requestAnimationFrame(() => { const el = wizRef.current; if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  };
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
@@ -216,37 +230,62 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
       <section className="sec" id="reservar" aria-labelledby="t-res">
         <div className="sec-head">
           <h2 id="t-res">Pide tu turno</h2>
-          <p className="muted">Escoge barbero, día y hora. Son cuatro pasos.</p>
+          <p className="muted">Cuatro pasos rápidos: barbero, día, hora y tus datos.</p>
         </div>
         <Notice value={msg} onClose={() => setMsg(null)} />
 
-        <div className="book">
-          <div className="layout">
-            <div className="col">
+        <div className="wiz" ref={wizRef}>
+          <ol className="wiz-steps" aria-label="Pasos">
+            {(['Barbero', 'Día', 'Hora', 'Datos'] as const).map((t, i) => {
+              const n = (i + 1) as 1 | 2 | 3 | 4;
+              const reach = n === 1 || (n === 2 && !!barberId) || (n === 3 && !!barberId) || (n === 4 && !!picked);
+              return (
+                <li key={t} className={step === n ? 'cur' : n < step ? 'done' : ''}>
+                  <button type="button" disabled={!reach || n === step} onClick={() => goStep(n)} aria-current={step === n ? 'step' : undefined}>
+                    <span className="wiz-n">{n < step ? '✓' : n}</span><span className="wiz-t">{t}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {step > 1 && (
+            <div className="wiz-sum">
+              <button type="button" onClick={() => goStep(1)}><small>Barbero</small><b>{barbers.find((x) => x.id === barberId)?.name ?? ''}</b><i>Cambiar</i></button>
+              {step > 2 && <button type="button" onClick={() => goStep(2)}><small>Día</small><b>{new Date(`${date}T12:00:00Z`).toLocaleDateString('es-CO', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')}</b><i>Cambiar</i></button>}
+              {step > 3 && picked && <button type="button" onClick={() => goStep(3)}><small>Hora</small><b>{fmt12(picked.time)}</b><i>Cambiar</i></button>}
+            </div>
+          )}
+          <div className="wiz-body" key={step}>
+            {step === 1 && (
               <section className="stepbox">
-                <h3><span className="step">1</span> Barbero</h3>
+                <h3 className="wiz-h">¿Con quién te cortas?</h3>
                 {!loadedBarbers ? (
                   <div className="chips" role="status" aria-label="Cargando barberos"><div className="skel" style={{ width: 110, height: 44, borderRadius: 999 }} /></div>
                 ) : barbers.length === 0 ? (
                   <p className="muted">Por ahora no hay barberos disponibles. Vuelve a intentar en un rato.</p>
                 ) : (
-                  <div className="chips">
+                  <div className="bcards">
                     {barbers.map((b) => (
-                      <button key={b.id} className={`chip ${b.id === barberId ? 'active' : ''}`} aria-pressed={b.id === barberId} onClick={() => setBarberId(b.id)}>
-                        {b.name}
+                      <button key={b.id} className={`bcard ${b.id === barberId ? 'on' : ''}`} aria-pressed={b.id === barberId} onClick={() => { setBarberId(b.id); goStep(2); }}>
+                        <span className="bavatar" aria-hidden>{b.name.trim().charAt(0).toUpperCase()}</span>
+                        <b>{b.name}</b>
+                        <small>Barbero</small>
+                        <span className="bgo" aria-hidden>→</span>
                       </button>
                     ))}
                   </div>
                 )}
               </section>
-
+            )}
+            {step === 2 && (
               <section className="stepbox">
-                <h3><span className="step">2</span> Día</h3>
-                <DayPicker value={date} onChange={setDate} />
+                <h3 className="wiz-h">¿Qué día vienes?</h3>
+                <DayPicker value={date} onChange={(d) => { setDate(d); goStep(3); }} />
               </section>
-
+            )}
+            {step === 3 && (
               <section className="stepbox">
-                <h3><span className="step">3</span> Hora</h3>
+                <h3 className="wiz-h">¿A qué hora?</h3>
                 <div className="chips" role="group" aria-label="¿Para quién es la cita?">
                   <button className={`chip ${mode === 'me' ? 'active' : ''}`} aria-pressed={mode === 'me'} onClick={() => setMode('me')}>Solo yo</button>
                   <button className={`chip ${mode === 'both' ? 'active' : ''}`} aria-pressed={mode === 'both'} onClick={() => setMode('both')}>Yo y otra persona</button>
@@ -268,11 +307,11 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                       </div>
                     </div>
                   )
-                  : <SlotGrid slots={slots} loading={loading} selected={picked?.time} onPick={setPicked} />}
+                  : <SlotGrid slots={slots} loading={loading} selected={picked?.time} onPick={(sl) => { setPicked(sl); goStep(4); }} />}
               </section>
-            </div>
-
-            <aside className="col aside" id="datos">
+            )}
+            {step === 4 && picked && (
+            <aside className="aside" id="datos">
               {picked ? (
                 <section className="ticket" aria-labelledby="t-datos">
                   <p className="eyebrow">Tu turno</p>
@@ -308,82 +347,86 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                     {busy ? 'Agendando…' : 'Reservar'}
                   </button>
                 </section>
-              ) : (
-                <p className="ticket-empty muted">Elige una hora y aquí aparece tu turno para reservar.</p>
-              )}
-
-              <section className="card" id="mis-citas" aria-labelledby="t-mis">
-                <h3 id="t-mis">{bookings.length > 0 ? 'Mis citas' : '¿Ya pediste tu turno?'}</h3>
-                {bookings.map((b) => (
-                  <div key={b.id} className="row">
-                    <div className="grow">
-                      <strong style={b.cancelled ? { textDecoration: 'line-through', opacity: .7 } : undefined}>{fmtLong(b.startsAt)}</strong>
-                      <p className="muted">{b.barberName}{b.person && bookings.some((x) => x !== b && Math.abs(new Date(x.startsAt).getTime() - new Date(b.startsAt).getTime()) <= 60 * 60_000 && x.person !== b.person) ? ` · para ${b.person}` : ''}</p>
-                      {b.cancelled ? (
-                        <>
-                          <span className="badge bad">Cancelada por el barbero</span>
-                          {b.reason && <p className="muted" style={{ marginTop: 6 }}>Motivo: {b.reason}</p>}
-                        </>
-                      ) : (
-                        <span className={`badge ${b.confirmed ? 'ok' : 'wait'}`}>{b.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span>
-                      )}
-                    </div>
-                    {b.cancelled ? (
-                      <div className="actions">
-                        <button className="btn" onClick={() => go('reservar')}>Pedir otro turno</button>
-                        <button className="btn ghost" onClick={() => saveBookings(bookings.filter((x) => x.id !== b.id))}>Quitar</button>
-                      </div>
-                    ) : (
-                      <CancelForm onConfirm={(r) => cancel(b, r)} />
-                    )}
-                  </div>
-                ))}
-                {bookings.some((b) => !b.confirmed && !b.cancelled) && <p className="hint">Esta página se actualiza sola: cuando el barbero confirme, aquí aparece “Confirmada”.</p>}
-                <div className="lookup">
-                  <p className="muted">{bookings.length > 0 ? '¿Pediste desde otro celular o navegador?' : 'Escribe tu celular y mira si ya te confirmaron.'}</p>
-                  <div className="lookup-row">
-                    <input type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="3001234567" aria-label="Tu celular" value={lookPhone} onChange={(e) => setLookPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && lookup()} />
-                    <button className="btn" disabled={looking} onClick={lookup}>{looking ? 'Buscando…' : 'Ver mi cita'}</button>
-                  </div>
-                  {found && (
-                    <div className="lk" ref={lkRef} aria-live="polite">
-                      {found.length === 0 ? (
-                        <div className="lk-card none" key={`n${lookKey}`}>
-                          <span className="lk-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg></span>
-                          <div><strong>No encontré citas</strong><p className="muted">No hay citas próximas con ese celular. Revisa que sea el mismo con el que pediste el turno.</p></div>
-                        </div>
-                      ) : (
-                        found.map((c) => (
-                          <div key={`${lookKey}${c.startsAt}`} className={`lk-card ${c.cancelled ? 'bad' : c.confirmed ? 'ok' : 'wait'}`}>
-                            <span className="lk-ico">
-                              {c.cancelled ? (
-                                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path className="lk-check" d="M6 6l12 12M18 6 6 18" /></svg>
-                              ) : c.confirmed ? (
-                                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path className="lk-check" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                              ) : (
-                                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path className="lk-hand" d="M12 12V7" /></svg>
-                              )}
-                            </span>
-                            <div>
-                              <strong>{c.cancelled ? 'Cita cancelada' : c.confirmed ? '¡Cita confirmada!' : 'Esperando confirmación'}</strong>
-                              <p className="lk-when"><b>{fmtLong(c.startsAt).split(' · ')[1]}</b><span>{fmtLong(c.startsAt).split(' · ')[0]}</span></p>
-                              <p className="muted">{c.cancelled ? `${c.barberName} tuvo que cancelarla${c.reason ? `: ${c.reason}` : ''}. Pide otro turno cuando quieras.` : c.confirmed ? `${c.barberName} ya la aceptó. ¡Te esperamos!` : `${c.barberName} aún no la confirma. Esta página se actualiza sola.`}</p>
-                              {c.cancelled && <button className="btn" style={{ marginTop: 8, minHeight: 40 }} onClick={() => go('reservar')}>Pedir otro turno</button>}
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  )}
-                </div>
-              </section>
+              ) : null}
             </aside>
+            )}
           </div>
         </div>
       </section>
 
+      <section className="sec mine" id="mis-citas" aria-labelledby="t-mis">
+        <div className="sec-head">
+          <h2 id="t-mis">Mi cita</h2>
+          <p className="muted">{bookings.length > 0 ? 'Mira si el barbero ya aceptó tu turno.' : 'Escribe tu celular y mira si el barbero ya aceptó tu turno.'}</p>
+        </div>
+        <div className="mine-card">
+        {bookings.map((b) => (
+          <div key={b.id} className="row">
+            <div className="grow">
+              <strong style={b.cancelled ? { textDecoration: 'line-through', opacity: .7 } : undefined}>{fmtLong(b.startsAt)}</strong>
+              <p className="muted">{b.barberName}{b.person && bookings.some((x) => x !== b && Math.abs(new Date(x.startsAt).getTime() - new Date(b.startsAt).getTime()) <= 60 * 60_000 && x.person !== b.person) ? ` · para ${b.person}` : ''}</p>
+              {b.cancelled ? (
+                <>
+                  <span className="badge bad">Cancelada por el barbero</span>
+                  {b.reason && <p className="muted" style={{ marginTop: 6 }}>Motivo: {b.reason}</p>}
+                </>
+              ) : (
+                <span className={`badge ${b.confirmed ? 'ok' : 'wait'}`}>{b.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span>
+              )}
+            </div>
+            {b.cancelled ? (
+              <div className="actions">
+                <button className="btn" onClick={() => go('reservar')}>Pedir otro turno</button>
+                <button className="btn ghost" onClick={() => saveBookings(bookings.filter((x) => x.id !== b.id))}>Quitar</button>
+              </div>
+            ) : (
+              <CancelForm onConfirm={(r) => cancel(b, r)} />
+            )}
+          </div>
+        ))}
+        {bookings.some((b) => !b.confirmed && !b.cancelled) && <p className="hint">Esta página se actualiza sola: cuando el barbero confirme, aquí aparece “Confirmada”.</p>}
+        <div className="lookup">
+          <p className="muted">{bookings.length > 0 ? '¿Pediste desde otro celular o navegador?' : 'Escribe tu celular y mira si ya te confirmaron.'}</p>
+          <div className="lookup-row">
+            <input type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="3001234567" aria-label="Tu celular" value={lookPhone} onChange={(e) => setLookPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && lookup()} />
+            <button className="btn" disabled={looking} onClick={lookup}>{looking ? 'Buscando…' : 'Ver mi cita'}</button>
+          </div>
+          {found && (
+            <div className="lk" ref={lkRef} aria-live="polite">
+              {found.length === 0 ? (
+                <div className="lk-card none" key={`n${lookKey}`}>
+                  <span className="lk-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg></span>
+                  <div><strong>No encontré citas</strong><p className="muted">No hay citas próximas con ese celular. Revisa que sea el mismo con el que pediste el turno.</p></div>
+                </div>
+              ) : (
+                found.map((c) => (
+                  <div key={`${lookKey}${c.startsAt}`} className={`lk-card ${c.cancelled ? 'bad' : c.confirmed ? 'ok' : 'wait'}`}>
+                    <span className="lk-ico">
+                      {c.cancelled ? (
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path className="lk-check" d="M6 6l12 12M18 6 6 18" /></svg>
+                      ) : c.confirmed ? (
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path className="lk-check" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                      ) : (
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path className="lk-hand" d="M12 12V7" /></svg>
+                      )}
+                    </span>
+                    <div>
+                      <strong>{c.cancelled ? 'Cita cancelada' : c.confirmed ? '¡Cita confirmada!' : 'Esperando confirmación'}</strong>
+                      <p className="lk-when"><b>{fmtLong(c.startsAt).split(' · ')[1]}</b><span>{fmtLong(c.startsAt).split(' · ')[0]}</span></p>
+                      <p className="muted">{c.cancelled ? `${c.barberName} tuvo que cancelarla${c.reason ? `: ${c.reason}` : ''}. Pide otro turno cuando quieras.` : c.confirmed ? `${c.barberName} ya la aceptó. ¡Te esperamos!` : `${c.barberName} aún no la confirma. Esta página se actualiza sola.`}</p>
+                      {c.cancelled && <button className="btn" style={{ marginTop: 8, minHeight: 40 }} onClick={() => go('reservar')}>Pedir otro turno</button>}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      </section>
+
       <div className={`sticky-cta ${heroOut ? 'show' : ''}`} aria-hidden={!heroOut}>
-        <button className="btn lg" tabIndex={heroOut ? 0 : -1} onClick={() => go(picked ? 'datos' : 'reservar')}>
+        <button className="btn lg" tabIndex={heroOut ? 0 : -1} onClick={() => (picked ? goStep(4) : go('reservar'))}>
           {picked ? `Reservar ${fmt12(picked.time)}` : 'Reservar cita'}
         </button>
       </div>

@@ -2,8 +2,6 @@
  * Contenido de la portada. Edita aquí sin tocar el diseño.
  * Las secciones de galería y reseñas solo aparecen cuando tienen datos reales.
  */
-export const BUSINESS = 'CitaBarber';
-
 /** Rutas de fotos en /public, por ejemplo '/cortes/1.jpg'. Vacío = la sección no se muestra. */
 export const GALLERY: { src: string; alt: string }[] = [];
 

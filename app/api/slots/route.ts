@@ -11,5 +11,9 @@ export const GET = (req: Request) =>
     const date = q.get('date');
     if (!isId(barberId) || !isDate(date)) return fail('Parámetros inválidos');
     const day = await getDay(barberId, date);
-    return day ? json(day) : fail('Barbero no encontrado', 404);
+    if (!day) return fail('Barbero no encontrado', 404);
+    // Muchos clientes consultan lo mismo cada pocos segundos: la red de Vercel lo comparte unos segundos
+    const res = json({ slots: day.slots, closed: day.closed });
+    if (q.get('fresh') !== '1') res.headers.set('Cache-Control', 'public, s-maxage=3, stale-while-revalidate=15');
+    return res;
   });

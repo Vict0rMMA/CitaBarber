@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
+import { createHmac, scryptSync, timingSafeEqual } from 'crypto';
 import { cookies } from 'next/headers';
 
 const COOKIE = 'barber_session';
@@ -38,11 +38,6 @@ export async function getSession(): Promise<{ barberId: string } | null> {
   if (i < 0 || !safeEqual(raw.slice(i + 1), sign(payload))) return null;
   const [barberId, exp] = payload.split('.');
   return Number(exp) > Date.now() / 1000 ? { barberId } : null;
-}
-
-export function hashPin(pin: string) {
-  const salt = randomBytes(16).toString('hex');
-  return `scrypt:${salt}:${scryptSync(pin, salt, 32).toString('hex')}`;
 }
 
 export function verifyPin(pin: string, stored: string) {

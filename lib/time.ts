@@ -29,16 +29,6 @@ export const dayRange = (date: string): [Date, Date] => {
   return [from, new Date(from.getTime() + DAY_MS)];
 };
 
-export const fmtDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('es-CO', {
-    timeZone: TZ,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 /** "Lunes 7 de diciembre · 2:00 p. m." */
 export function fmtLong(iso: string) {
   const d = new Date(iso);

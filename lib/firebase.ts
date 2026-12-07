@@ -14,6 +14,7 @@ export function db(): Firestore {
   }
   const app = getApps()[0] ?? initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
   fs = getFirestore(app);
+  fs.settings({ preferRest: true }); // sin gRPC: arranca más rápido en funciones serverless
   return fs;
 }
 
