@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Brand } from '@/components/Brand';
 import { CancelForm } from '@/components/CancelForm';
+import { Notice, type NoticeData } from '@/components/Notice';
 import { DayPicker } from '@/components/DayPicker';
 import { api } from '@/lib/api';
 import { fmt12, todayBogota } from '@/lib/time';
@@ -16,7 +17,8 @@ export default function BarberPanel() {
   const [tab, setTab] = useState<'agenda' | 'horario'>('agenda');
   const [date, setDate] = useState(todayBogota);
   const [agenda, setAgenda] = useState<Agenda | null>(null);
-  const [error, setError] = useState('');
+  const [notice, setNotice] = useState<NoticeData>(null);
+  const setError = (text: string) => setNotice(text ? { ok: false, text } : null);
 
   const load = useCallback(async () => {
     try {
@@ -38,6 +40,7 @@ export default function BarberPanel() {
   async function cancel(id: string, reason: string) {
     try {
       await api(`/api/appointments/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) });
+      setNotice({ ok: true, title: 'Cita cancelada', text: 'Avisamos al cliente y el turno quedó libre.' });
       load();
     } catch (e) {
       setError((e as Error).message);
@@ -47,6 +50,7 @@ export default function BarberPanel() {
   async function confirm(id: string) {
     try {
       await api(`/api/appointments/${id}/confirm`, { method: 'POST' });
+      setNotice({ ok: true, title: 'Cita confirmada', text: 'El cliente ya la ve como confirmada.' });
       load();
     } catch (e) {
       setError((e as Error).message);
@@ -78,7 +82,7 @@ export default function BarberPanel() {
         <button className={`chip ${tab === 'horario' ? 'active' : ''}`} onClick={() => setTab('horario')}>Mi horario</button>
       </div>
 
-      {error && <p className="alert err" onClick={() => setError('')}>{error}</p>}
+      <Notice value={notice} onClose={() => setNotice(null)} />
 
       {tab === 'agenda' ? (
         <section className="card">

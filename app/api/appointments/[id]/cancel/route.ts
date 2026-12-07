@@ -1,7 +1,7 @@
 import { appointments, barbers, db, slotLocks } from '@/lib/firebase';
 import { fail, handle, json, readJson } from '@/lib/http';
 import { getSession, safeTokenEqual } from '@/lib/session';
-import { fmtDateTime } from '@/lib/time';
+import { fmtLong } from '@/lib/time';
 import { cleanText, isId } from '@/lib/validate';
 import { mail } from '@/lib/mail';
 import { notify } from '@/lib/whatsapp';
@@ -37,14 +37,16 @@ export const POST = (req: Request, { params }: Ctx) =>
     if (!done) return fail('La cita no existe o ya fue cancelada', 404);
 
     const barber = (await barbers().doc(a.barberId).get()).data()!;
-    const when = fmtDateTime(startsAt.toISOString());
+    const when = fmtLong(startsAt.toISOString());
     await (byBarber
       ? notify(a.clientPhone, `❌ ${barber.name} canceló tu cita del ${when}. Motivo: ${reason}. Puedes reagendar en ${process.env.APP_URL ?? 'la app'}.`)
       : Promise.all([
-          mail(barber.email, `Cita cancelada: ${a.clientName} · ${when}`, `${a.clientName} (+${a.clientPhone}) canceló su cita del ${when}.
-Motivo: ${reason}
-
-El turno quedó libre otra vez.`),
+          mail(barber.email, `Cita cancelada: ${a.clientName} · ${when}`, {
+            title: 'Una cita fue cancelada',
+            intro: 'El turno quedó libre otra vez.',
+            rows: [['Cliente', a.clientName], ['Celular', `+${a.clientPhone}`], ['Era para', when], ['Motivo', reason]],
+            button: { label: 'Abrir mi panel', url: `${process.env.APP_URL ?? ''}/barbero` },
+          }),
           notify(barber.phone, `❌ ${a.clientName} canceló su cita del ${when}. Motivo: ${reason}`),
         ]));
 

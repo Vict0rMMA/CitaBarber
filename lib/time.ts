@@ -39,7 +39,15 @@ export const fmtDateTime = (iso: string) =>
     minute: '2-digit',
   });
 
-export const fmtTime = (iso: string) =>
+/** "Lunes 7 de diciembre · 2:00 p. m." */
+export function fmtLong(iso: string) {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString('es-CO', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  const time = d.toLocaleTimeString('es-CO', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${time}`;
+}
+
+export const fmtTime =(iso: string) =>
   new Date(iso).toLocaleTimeString('es-CO', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
 
 export function nextDays(n: number, start = todayBogota()) {

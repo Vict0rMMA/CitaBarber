@@ -136,3 +136,16 @@ input[type='checkbox'] { width: 18px; height: 18px; min-height: 0; accent-color:
   .slots { grid-template-columns: repeat(3, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* avisos */
+.notice { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid; background: var(--surface); cursor: pointer; box-shadow: 0 6px 20px #10182814; animation: notice-in .25s ease-out; }
+.notice-icon { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; margin-top: 1px; }
+.notice-body { flex: 1; min-width: 0; }
+.notice-body strong { display: block; font-size: 0.98rem; margin-bottom: 2px; color: var(--text); }
+.notice-body p { color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.notice-x { background: none; border: 0; color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; padding: 0 2px; }
+.notice.ok { border-color: #1f7a4540; background: #f1f8f3; }
+.notice.ok .notice-icon { background: var(--ok); }
+.notice.err { border-color: #c0392b40; background: #fcf3f1; }
+.notice.err .notice-icon { background: var(--bad); }
+@keyframes notice-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }

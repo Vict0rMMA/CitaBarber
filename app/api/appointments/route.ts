@@ -3,7 +3,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { appointments, barbers, db, slotLocks } from '@/lib/firebase';
 import { getDaySlots } from '@/lib/slots';
 import { fail, handle, json, readJson } from '@/lib/http';
-import { addDays, fmtDateTime, todayBogota } from '@/lib/time';
+import { addDays, fmtLong, todayBogota } from '@/lib/time';
 import { cleanText, isDate, isHM, isId, normalizePhone } from '@/lib/validate';
 import { mail } from '@/lib/mail';
 import { notify } from '@/lib/whatsapp';
@@ -57,12 +57,15 @@ export const POST = (req: Request) =>
     if (taken) return fail('Ese horario acaba de ser tomado', 409);
 
     const barber = (await barbers().doc(barberId).get()).data()!;
-    const when = fmtDateTime(slot.startsAt);
+    const when = fmtLong(slot.startsAt);
     const panel = `${process.env.APP_URL ?? ''}/barbero`;
     await Promise.all([
-      mail(barber.email, `Nueva cita: ${name} · ${when}`, `${name} (+${phone}) pidió una cita para el ${when}.
-
-Acéptala o cancélala en tu panel: ${panel}`),
+      mail(barber.email, `Nueva cita: ${name} · ${when}`, {
+        title: 'Tienes una cita nueva',
+        intro: 'Un cliente pidió turno. Acéptala o cancélala desde tu panel.',
+        rows: [['Cliente', name], ['Celular', `+${phone}`], ['Cuándo', when]],
+        button: { label: 'Abrir mi panel', url: panel },
+      }),
       notify(barber.phone, `📅 Nueva cita por confirmar: ${name} (${phone}) el ${when}. Entra a ${panel} para aceptarla.`),
     ]);
 

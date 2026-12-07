@@ -23,21 +23,26 @@ export const GET = (req: Request) =>
     ]);
     const contacts = new Map(active.docs.map((d) => [d.id, { phone: d.get('phone') as string, email: d.get('email') as string }]));
 
-    const byBarber = new Map<string, { phone: string; email: string; items: string[] }>();
+    const byBarber = new Map<string, { phone: string; email: string; items: [time: string, name: string][] }>();
     for (const d of snap.docs) {
       const barberId: string = d.get('barberId');
       const c = contacts.get(barberId);
       if (!c) continue;
       const entry = byBarber.get(barberId) ?? { ...c, items: [] };
-      entry.items.push(`${fmtTime(d.get('startsAt').toDate().toISOString())} ${d.get('clientName')}`);
+      entry.items.push([fmtTime(d.get('startsAt').toDate().toISOString()), d.get('clientName') as string]);
       byBarber.set(barberId, entry);
     }
 
     const results = await Promise.all(
       [...byBarber.values()].map(async ({ phone, email, items }) => {
         const [m, w] = await Promise.all([
-          mail(email, `Tus citas de hoy (${items.length})`, [`Buenos días. Hoy tienes ${items.length} cita(s):`, '', ...items].join('\n')),
-          notify(phone, `☀️ Buenos días. Hoy tienes ${items.length} cita(s): ${items.join(' · ')}`),
+          mail(email, `Tus citas de hoy (${items.length})`, {
+            title: items.length === 1 ? 'Hoy tienes 1 cita' : `Hoy tienes ${items.length} citas`,
+            intro: 'Buenos días, estas son tus citas de hoy:',
+            rows: items,
+            button: { label: 'Abrir mi panel', url: `${process.env.APP_URL ?? ''}/barbero` },
+          }),
+          notify(phone, `☀️ Buenos días. Hoy tienes ${items.length} cita(s): ${items.map(([t, n]) => `${t} ${n}`).join(' · ')}`),
         ]);
         return m || w;
       }),

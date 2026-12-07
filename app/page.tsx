@@ -3,16 +3,17 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Brand } from '@/components/Brand';
 import { CancelForm } from '@/components/CancelForm';
+import { Notice, type NoticeData } from '@/components/Notice';
 import { DayPicker } from '@/components/DayPicker';
 import { SlotGrid } from '@/components/SlotGrid';
 import { api } from '@/lib/api';
-import { fmt12, fmtDateTime, todayBogota } from '@/lib/time';
+import { fmt12, fmtLong, todayBogota } from '@/lib/time';
 import type { Barber, Slot } from '@/lib/types';
 import { cleanText, normalizePhone } from '@/lib/validate';
 
 type Client = { name: string; phone: string };
 type Booking = { id: string; token: string; startsAt: string; barberName: string; confirmed?: boolean };
-type Msg = { ok: boolean; text: string } | null;
+type Msg = NoticeData;
 
 const store = {
   get: <T,>(k: string, fb: T): T => {
@@ -74,8 +75,8 @@ export default function Home() {
     if (!picked) return;
     const name = cleanText(client.name, 2, 60);
     const phone = normalizePhone(client.phone);
-    if (!name) return setMsg({ ok: false, text: 'Escribe tu nombre' });
-    if (!phone) return setMsg({ ok: false, text: 'Celular inválido (10 dígitos, empieza por 3)' });
+    if (!name) return setMsg({ ok: false, title: 'Falta tu nombre', text: 'Escribe tu nombre para que el barbero sepa quién eres.' });
+    if (!phone) return setMsg({ ok: false, title: 'Revisa tu celular', text: 'Escríbelo con 10 dígitos, empezando por 3. Ejemplo: 3001234567.' });
     setBusy(true); setMsg(null);
     try {
       const b = await api<Booking>('/api/appointments', {
@@ -84,7 +85,7 @@ export default function Home() {
       });
       store.set('cliente', { name, phone: phone.slice(2) }); // se guarda sin el 57
       saveBookings([...bookings, b]);
-      setMsg({ ok: true, text: `Cita solicitada con ${b.barberName} para ${fmtDateTime(b.startsAt)}. Queda pendiente hasta que el barbero la acepte.` });
+      setMsg({ ok: true, text: `Cita solicitada con ${b.barberName} para ${fmtLong(b.startsAt)}. Queda pendiente hasta que el barbero la acepte.` });
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
     } finally {
@@ -96,7 +97,7 @@ export default function Home() {
     try {
       await api(`/api/appointments/${b.id}/cancel`, { method: 'POST', body: JSON.stringify({ token: b.token, reason }) });
       saveBookings(bookings.filter((x) => x.id !== b.id));
-      setMsg({ ok: true, text: 'Cita cancelada' });
+      setMsg({ ok: true, title: 'Cita cancelada', text: 'El turno quedó libre otra vez.' });
       loadSlots();
     } catch (e) {
       const err = e as Error & { status?: number };
@@ -119,7 +120,7 @@ export default function Home() {
           <p className="muted">Elige barbero, día y horario. Sin llamadas ni esperas.</p>
         </section>
 
-        {msg && <p className={`alert ${msg.ok ? 'ok' : 'err'}`} onClick={() => setMsg(null)}>{msg.text}</p>}
+        <Notice value={msg} onClose={() => setMsg(null)} />
 
         <div className="layout">
           <div className="col">
@@ -166,7 +167,7 @@ export default function Home() {
             {bookings.map((b) => (
               <div key={b.id} className="row">
                 <div className="grow">
-                  <strong>{fmtDateTime(b.startsAt)}</strong>
+                  <strong>{fmtLong(b.startsAt)}</strong>
                   <p className="muted">{b.barberName}</p>
                   <span className={`badge ${b.confirmed ? 'ok' : 'wait'}`}>{b.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span>
                 </div>
