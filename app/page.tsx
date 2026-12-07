@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Booking } from '@/components/Booking';
+import { HeroBg } from '@/components/HeroBg';
 import { HeroArt } from '@/components/HeroArt';
 import { Brand } from '@/components/Brand';
 import { NextSlots } from '@/components/NextSlots';
@@ -21,6 +22,7 @@ export default function Home() {
       <main id="inicio">
         <div className="wrap">
           <header className="hero2" id="inicio-hero">
+            <HeroBg />
             <div className="hero-copy">
               <h1>
                 Corte y barba
