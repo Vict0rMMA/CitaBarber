@@ -34,7 +34,7 @@ h2 { font-size: 1.05rem; margin-bottom: 14px; display: flex; align-items: center
 
 /* barra superior */
 .nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 1040px; margin: 0 auto; padding: 18px 20px; }
-.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 1.15rem; color: var(--text); }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
 .brand svg { color: var(--navy); }
 .brand b { font-weight: 700; color: var(--brass); }
 .nav-link { font-size: 0.875rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; transition: color .15s, border-color .15s; }
@@ -157,11 +157,11 @@ input[type='checkbox'] { width: 18px; height: 18px; min-height: 0; accent-color:
 .hero > *:nth-child(2) { animation-delay: .12s; }
 .hero > *:nth-child(3) { animation-delay: .24s; }
 .hero h1 { background: linear-gradient(90deg, #fff 0 60%, #ffd5da 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.brand svg { transform-origin: 50% 50%; animation: snip 4.5s ease-in-out infinite; }
+.brand img { border-radius: 9px; transition: transform .3s; } .brand:hover img { transform: rotate(-6deg) scale(1.06); }
 @keyframes pole { to { background-position: 0 66px; } }
 @keyframes hero-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes snip { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-14deg); } 86% { transform: rotate(8deg); } 93% { transform: rotate(-4deg); } }
-@media (prefers-reduced-motion: reduce) { .hero::after, .hero > *, .brand svg { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .hero::after, .hero > * { animation: none !important; } }
 
 /* ===== v2: look moderno ===== */
 :root {
