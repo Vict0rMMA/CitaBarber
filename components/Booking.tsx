@@ -276,13 +276,18 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                     </label>
                   )}
                   {mode === 'both' && (
-                    <label className="field">¿A qué hora va la otra persona?
+                    <div className="field" role="group" aria-label="Hora de la otra persona">
+                      ¿A qué hora va la otra persona?
                       {otherFree.length ? (
-                        <select value={guestTime} onChange={(e) => setGuestTime(e.target.value)}>
-                          {otherFree.map((s) => <option key={s.time} value={s.time}>{fmt12(s.time)}</option>)}
-                        </select>
+                        <div className="mini-slots">
+                          {otherFree.map((s) => (
+                            <button key={s.time} type="button" className={`mini ${guestTime === s.time ? 'on' : ''}`} aria-pressed={guestTime === s.time} onClick={() => setGuestTime(s.time)}>
+                              {fmt12(s.time)}
+                            </button>
+                          ))}
+                        </div>
                       ) : <span className="muted">No quedan más horas libres este día.</span>}
-                    </label>
+                    </div>
                   )}
                   <button className="btn block lg" disabled={busy} onClick={book}>
                     {busy ? 'Agendando…' : 'Reservar'}
