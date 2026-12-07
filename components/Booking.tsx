@@ -7,7 +7,7 @@ import { SlotGrid } from '@/components/SlotGrid';
 import { Success, type Booked } from '@/components/Success';
 import { api } from '@/lib/api';
 import { useLive } from '@/lib/useLive';
-import { fmt12, fmtLong, todayBogota } from '@/lib/time';
+import { fmt12, fmtLong, localDate, todayBogota } from '@/lib/time';
 import type { Barber, Slot } from '@/lib/types';
 import { cleanText, normalizePhone } from '@/lib/validate';
 
@@ -20,6 +20,8 @@ const store = {
   set: (k: string, v: unknown) => localStorage.setItem(k, JSON.stringify(v)),
 };
 
+const nextDay = (d: string) => new Date(new Date(`${d}T12:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
+
 export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) {
   const [client, setClient] = useState<Client>({ name: '', phone: '' });
   const [barbers, setBarbers] = useState<Barber[]>(initialBarbers);
@@ -27,6 +29,8 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
   const [barberId, setBarberId] = useState(initialBarbers[0]?.id ?? '');
   const [date, setDate] = useState(todayBogota);
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [closed, setClosed] = useState<'off' | 'rest' | null>(null);
+  const [guestTime, setGuestTime] = useState('');
   const [loading, setLoading] = useState(false);
   const [picked, setPicked] = useState<Slot | null>(null);
   const [mode, setMode] = useState<'me' | 'both' | 'other'>('me');
@@ -42,7 +46,8 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
   useEffect(() => {
     const saved = store.get<Client>('cliente', { name: '', phone: '' });
     setClient({ ...saved, phone: saved.phone.replace(/^57(?=3\d{9}$)/, '') });
-    const mine = store.get<Booked[]>('citas', []).filter((b) => new Date(b.startsAt).getTime() > Date.now());
+    const dayStart = localDate(todayBogota(), '00:00').getTime();
+    const mine = store.get<Booked[]>('citas', []).filter((b) => new Date(b.startsAt).getTime() >= dayStart); // se borra cuando pasa el día
     setBookings(mine);
     // trae el estado actual (pendiente / confirmada / cancelada por el barbero)
     Promise.all(
@@ -75,8 +80,9 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
   const bookingsRef = useRef<Booked[]>([]);
   bookingsRef.current = bookings;
   const refreshStatus = useCallback(async () => {
-    const mine = bookingsRef.current;
-    if (!mine.length) return;
+    const dayStart = localDate(todayBogota(), '00:00').getTime();
+    const mine = bookingsRef.current.filter((b) => new Date(b.startsAt).getTime() >= dayStart);
+    if (!mine.length) { if (bookingsRef.current.length) saveBookings([]); return; }
     const list = await Promise.all(
       mine.map((b) =>
         b.cancelled
@@ -100,7 +106,8 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
   const [lookKey, setLookKey] = useState(0);
   const lkRef = useRef<HTMLDivElement>(null);
   async function lookup() {
-    const phone = normalizePhone(lookPhone || client.phone);
+    if (!lookPhone.trim()) { setFound(null); return setMsg({ ok: false, title: 'Escribe tu celular', text: 'Pon el número con el que pediste el turno y toca “Ver mi cita”.' }); }
+    const phone = normalizePhone(lookPhone);
     if (!phone) return setMsg({ ok: false, title: 'Revisa tu celular', text: 'Escríbelo con 10 dígitos, empezando por 3. Ejemplo: 3001234567.' });
     setLooking(true);
     try {
@@ -116,7 +123,9 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
     if (!barberId) return;
     if (!quiet) setLoading(true);
     try {
-      const fresh = await api<Slot[]>(`/api/slots?barberId=${barberId}&date=${date}`);
+      const day = await api<{ slots: Slot[]; closed: 'off' | 'rest' | null }>(`/api/slots?barberId=${barberId}&date=${date}`);
+      const fresh = day.slots;
+      setClosed(day.closed);
       setSlots((prev) => (JSON.stringify(prev) === JSON.stringify(fresh) ? prev : fresh));
       const p = pickedRef.current;
       if (quiet && p && fresh.find((s) => s.time === p.time)?.status !== 'free') {
@@ -135,13 +144,15 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
   // Se actualiza solo: cada 8 s mientras estás en la página y al volver a ella
   useLive(() => loadSlots(true), 8_000);
 
-  // Para 2 personas hacen falta dos turnos seguidos libres
-  const stepMs = slots.length > 1 ? Math.min(...slots.slice(1).map((s, i) => new Date(s.startsAt).getTime() - new Date(slots[i].startsAt).getTime())) : 0;
-  const lacksPair = (s: Slot, i: number) => {
-    const n = slots[i + 1];
-    return !(n && n.status === 'free' && new Date(n.startsAt).getTime() - new Date(s.startsAt).getTime() === stepMs);
-  };
-  useEffect(() => { if (mode === 'both' && picked && lacksPair(picked, slots.findIndex((s) => s.time === picked.time))) setPicked(null); }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "Yo y otra persona": la otra persona puede ir a otra hora. Por defecto, el turno siguiente.
+  const otherFree = picked ? slots.filter((s) => s.status === 'free' && s.time !== picked.time) : [];
+  useEffect(() => {
+    if (mode !== 'both' || !picked) return;
+    if (otherFree.some((s) => s.time === guestTime)) return;
+    const i = slots.findIndex((s) => s.time === picked.time);
+    const next = slots[i + 1]?.status === 'free' ? slots[i + 1] : otherFree[0];
+    setGuestTime(next?.time ?? '');
+  }, [mode, picked, slots]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function book() {
     if (!picked) return;
@@ -150,12 +161,13 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
     const guestName = mode !== 'me' ? cleanText(guest, 2, 60) : null;
     if (!name) return setMsg({ ok: false, title: 'Falta tu nombre', text: 'Escribe tu nombre o apodo para que el barbero sepa quién eres.' });
     if (!phone) return setMsg({ ok: false, title: 'Revisa tu celular', text: 'Escríbelo con 10 dígitos, empezando por 3. Ejemplo: 3001234567.' });
+    if (mode === 'both' && !guestTime) return setMsg({ ok: false, title: 'Falta la hora de la otra persona', text: 'No quedan otros turnos libres ese día. Prueba con otro día o “Solo yo”.' });
     if (mode !== 'me' && !guestName) return setMsg({ ok: false, title: 'Falta el nombre de la otra persona', text: 'Puede ser un apodo, solo para que Alejo sepa quién viene.' });
     setBusy(true); setMsg(null);
     try {
       const res = await api<{ bookings: Booked[] }>('/api/appointments', {
         method: 'POST',
-        body: JSON.stringify({ name, phone, barberId, date, time: picked.time, mode, ...(mode !== 'me' ? { guestName } : {}) }),
+        body: JSON.stringify({ name, phone, barberId, date, time: picked.time, mode, ...(mode !== 'me' ? { guestName } : {}), ...(mode === 'both' ? { guestTime } : {}) }),
       });
       store.set('cliente', { name, phone: phone.slice(2) }); // se guarda sin el 57
       saveBookings([...bookings, ...res.bookings]);
@@ -225,10 +237,23 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                   <button className={`chip ${mode === 'both' ? 'active' : ''}`} aria-pressed={mode === 'both'} onClick={() => setMode('both')}>Yo y otra persona</button>
                   <button className={`chip ${mode === 'other' ? 'active' : ''}`} aria-pressed={mode === 'other'} onClick={() => setMode('other')}>Solo otra persona</button>
                 </div>
-                {mode === 'both' && <p className="muted">Se reservan dos turnos seguidos. Solo puedes elegir horas que tengan el siguiente turno libre.</p>}
+                {mode === 'both' && <p className="muted">Elige tu hora aquí; la hora de la otra persona la escoges abajo (pueden ir a horas distintas).</p>}
                 {mode === 'other' && <p className="muted">Pides el turno para otra persona: puedes hacerlo aunque ya tengas tu propia cita ese día.</p>}
                 {mode === 'both' && <p className="muted">Cuenta como tu cita del día; solo puedes tener una para ti por día.</p>}
-                <SlotGrid slots={slots} loading={loading} selected={picked?.time} onPick={setPicked} unavailable={mode === 'both' ? lacksPair : undefined} />
+                {!loading && slots.length === 0 && closed
+                  ? (
+                    <div className={`closed-day ${closed}`} role="status">
+                      <span className="closed-ico" aria-hidden>
+                        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" /></svg>
+                      </span>
+                      <div>
+                        <strong>{closed === 'off' ? `${barbers.find((b) => b.id === barberId)?.name ?? 'El barbero'} no trabaja este día` : `${barbers.find((b) => b.id === barberId)?.name ?? 'El barbero'} descansa este día`}</strong>
+                        <p className="muted">{closed === 'off' ? 'Tuvo que reservarse este día. Elige otro día en el calendario.' : 'No atiende este día de la semana. Elige otro día en el calendario.'}</p>
+                        <button className="btn" style={{ marginTop: 8, minHeight: 40 }} onClick={() => setDate(nextDay(date))}>Ver el día siguiente</button>
+                      </div>
+                    </div>
+                  )
+                  : <SlotGrid slots={slots} loading={loading} selected={picked?.time} onPick={setPicked} />}
               </section>
             </div>
 
@@ -237,7 +262,7 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                 <section className="ticket" aria-labelledby="t-datos">
                   <p className="eyebrow">Tu turno</p>
                   <h3 id="t-datos">{fmt12(picked.time)}</h3>
-                  <p className="ticket-sub">{fmtLong(picked.startsAt)}{mode === 'both' ? ' · 2 turnos seguidos' : ''}</p>
+                  <p className="ticket-sub">{fmtLong(picked.startsAt)}</p>
                   <div className="ticket-cut" aria-hidden />
                   <label className="field">{mode === 'other' ? 'Tu nombre o apodo (quien reserva)' : 'Tu nombre o apodo'}
                     <input value={client.name} onChange={(e) => setClient({ ...client, name: e.target.value })} autoComplete="name" />
@@ -248,6 +273,15 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                   {mode !== 'me' && (
                     <label className="field">{mode === 'other' ? 'Nombre o apodo de quien se corta' : 'Nombre o apodo de la otra persona'}
                       <input value={guest} onChange={(e) => setGuest(e.target.value)} placeholder="Ej. Juanito" />
+                    </label>
+                  )}
+                  {mode === 'both' && (
+                    <label className="field">¿A qué hora va la otra persona?
+                      {otherFree.length ? (
+                        <select value={guestTime} onChange={(e) => setGuestTime(e.target.value)}>
+                          {otherFree.map((s) => <option key={s.time} value={s.time}>{fmt12(s.time)}</option>)}
+                        </select>
+                      ) : <span className="muted">No quedan más horas libres este día.</span>}
                     </label>
                   )}
                   <button className="btn block lg" disabled={busy} onClick={book}>

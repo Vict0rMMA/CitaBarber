@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase-admin/firestore';
 import { appointments, barbers } from '@/lib/firebase';
 import { fail, handle, json, readJson } from '@/lib/http';
+import { localDate, todayBogota } from '@/lib/time';
 import { normalizePhone } from '@/lib/validate';
 
 export const dynamic = 'force-dynamic';
@@ -14,9 +15,10 @@ export const POST = (req: Request) =>
     const body = await readJson(req);
     const phone = normalizePhone(body?.phone);
     if (!phone) return fail('Escribe tu celular con 10 dígitos, empezando por 3. Ejemplo: 3001234567.');
+    const startOfToday = localDate(todayBogota(), '00:00'); // las citas se muestran hasta que termina su día
     const mine = (status: 'booked' | 'cancelled', from: Date) =>
       appointments().where('clientPhone', '==', phone).where('status', '==', status).where('startsAt', '>=', Timestamp.fromDate(from)).orderBy('startsAt').limit(10).get();
-    const [booked, cancelled] = await Promise.all([mine('booked', new Date()), mine('cancelled', new Date(Date.now() - 6 * 3_600_000))]);
+    const [booked, cancelled] = await Promise.all([mine('booked', startOfToday), mine('cancelled', startOfToday)]);
     const docs = [...booked.docs, ...cancelled.docs.filter((d) => d.get('cancelledBy') === 'barber')];
     const names = new Map<string, string>();
     await Promise.all(

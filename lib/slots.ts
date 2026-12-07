@@ -2,8 +2,14 @@ import { appointments, barbers } from './firebase';
 import { dayRange, fmtHM, localDate, toMinutes, weekdayOf } from './time';
 import type { AvailabilityDay, DayOverride, Slot } from './types';
 
+export type DayClosed = 'off' | 'rest' | null; // off: día libre marcado por el barbero · rest: no trabaja ese día de la semana
+
 /** Turnos del día para un barbero. null si el barbero no existe o está inactivo. */
 export async function getDaySlots(barberId: string, date: string, withClients = false): Promise<Slot[] | null> {
+  return (await getDay(barberId, date, withClients))?.slots ?? null;
+}
+
+export async function getDay(barberId: string, date: string, withClients = false): Promise<{ slots: Slot[]; closed: DayClosed } | null> {
   const [from, to] = dayRange(date);
   const [barber, appts] = await Promise.all([
     barbers().doc(barberId).get(),
@@ -43,5 +49,5 @@ export async function getDaySlots(barberId: string, date: string, withClients = 
       });
     }
   }
-  return slots;
+  return { slots, closed: slots.length ? null : override?.off ? 'off' : !override && ranges.length === 0 ? 'rest' : null };
 }

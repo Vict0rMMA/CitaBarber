@@ -128,6 +128,7 @@ export default function BarberPanel() {
         </div>
 
         <Notice value={notice} onClose={() => setNotice(null)} />
+        <PushToggle />
 
         {avisos.length > 0 && (sheetOpen ? (
           <aside className="sheet" role="dialog" aria-labelledby="t-av">
@@ -447,6 +448,93 @@ function DaysOff({ onChanged, onCancelled }: { onChanged: () => void; onCancelle
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+const b64 = (k: string) => {
+  const pad = '='.repeat((4 - (k.length % 4)) % 4);
+  const raw = atob((k + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+};
+
+/** Activa las notificaciones del celular (llegan aunque la página esté cerrada). */
+function PushToggle() {
+  type St = 'cargando' | 'no-soportado' | 'ios' | 'bloqueado' | 'apagado' | 'activo';
+  const [st, setSt] = useState<St>('cargando');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? '';
+
+  useEffect(() => {
+    (async () => {
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone;
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return setSt(ios && !standalone ? 'ios' : 'no-soportado');
+      if (Notification.permission === 'denied') return setSt('bloqueado');
+      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+      const sub = await reg?.pushManager.getSubscription();
+      setSt(sub && Notification.permission === 'granted' ? 'activo' : 'apagado');
+    })().catch(() => setSt('no-soportado'));
+  }, []);
+
+  async function enable() {
+    setBusy(true); setMsg('');
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { setSt(perm === 'denied' ? 'bloqueado' : 'apagado'); return; }
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(KEY) }));
+      await api('/api/barber/push', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON() }) });
+      setSt('activo');
+      await api('/api/barber/push', { method: 'POST', body: JSON.stringify({ test: true }) }).catch(() => setMsg('Activado, pero no pude mandar el aviso de prueba.'));
+    } catch (e) {
+      setMsg((e as Error).message || 'No se pudo activar. Intenta de nuevo.');
+    } finally { setBusy(false); }
+  }
+
+  async function disable() {
+    setBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) { await api('/api/barber/push', { method: 'DELETE', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); }
+      setSt('apagado');
+    } finally { setBusy(false); }
+  }
+
+  if (st === 'cargando' || !KEY) return null;
+  if (st === 'activo') {
+    return (
+      <section className="card push on">
+        <div className="row" style={{ border: 0, padding: 0 }}>
+          <span className="push-dot" aria-hidden />
+          <div className="grow"><strong>Avisos activados en este celular</strong><br /><span className="muted">Te llega una notificación con cada cita nueva o cancelada.</span></div>
+          <button className="btn ghost" disabled={busy} onClick={() => api('/api/barber/push', { method: 'POST', body: JSON.stringify({ test: true }) }).catch((e) => setMsg(e.message))}>Probar</button>
+          <button className="btn ghost" disabled={busy} onClick={disable}>Apagar</button>
+        </div>
+        {msg && <p className="alert err" role="alert">{msg}</p>}
+      </section>
+    );
+  }
+  return (
+    <section className="card push">
+      <div className="row" style={{ border: 0, padding: 0 }}>
+        <span className="push-bell" aria-hidden>🔔</span>
+        <div className="grow">
+          <strong>Recibe un aviso en tu celular con cada cita</strong>
+          <br />
+          <span className="muted">
+            {st === 'ios' ? 'En iPhone: abre esta página en Safari → botón Compartir → “Agregar a pantalla de inicio”, ábrela desde ese icono y vuelve aquí a activar los avisos.'
+              : st === 'bloqueado' ? 'Los avisos están bloqueados. Actívalos en los ajustes del navegador para este sitio y recarga.'
+              : st === 'no-soportado' ? 'Este navegador no permite avisos. Prueba con Chrome (Android) o instala la página en tu pantalla de inicio.'
+              : 'Suena como cualquier notificación, aunque tengas la página cerrada.'}
+          </span>
+        </div>
+        {st === 'apagado' && <button className="btn" disabled={busy} onClick={enable}>{busy ? 'Activando…' : 'Activar avisos'}</button>}
+      </div>
+      {msg && <p className="alert err" role="alert">{msg}</p>}
     </section>
   );
 }

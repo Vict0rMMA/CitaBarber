@@ -4,6 +4,7 @@ import { actionSig } from './session';
 import { dayRange, fmtLong } from './time';
 import { fmtPhone } from './validate';
 import { mail } from './mail';
+import { pushBarber } from './push';
 import { notify } from './whatsapp';
 
 export type Result = { ok: true } | { ok: false; error: string; status: number };
@@ -67,6 +68,7 @@ export async function cancelAppointment(id: string, reason: string, by: 'barber'
         rows: [['Cliente', a.clientName], ['Celular', fmtPhone(a.clientPhone)], ['Era para', when], ['Motivo', reason]],
         buttons: [{ label: 'Abrir mi panel', url: `${process.env.APP_URL ?? ''}/barbero` }],
       }),
+      pushBarber(a.barberId, { title: '❌ Cita cancelada', body: `${a.clientName} · ${when}. Motivo: ${reason}`, tag: `cancel-${id}` }),
       notify(barber.phone, `❌ ${a.clientName} canceló su cita del ${when}. Motivo: ${reason}`),
     ]);
   }

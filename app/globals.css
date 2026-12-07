@@ -502,3 +502,16 @@ body::after { position: absolute; top: 0; left: 0; background: repeating-linear-
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @media (min-width: 700px) { .sheet { left: auto; right: 20px; bottom: 20px; width: 460px; border-radius: 26px; border-bottom: 1px solid var(--line-strong); } }
 @media (max-width: 520px) { .sheet-actions { width: 100%; } .sheet-actions .btn { flex: 1; } }
+
+/* día sin atención */
+.closed-day { display: flex; gap: 14px; align-items: center; padding: 18px 16px; border-radius: 20px; border: 1px dashed var(--line-strong); background: linear-gradient(135deg, color-mix(in srgb, var(--blue) 16%, var(--surface)), var(--surface) 75%); animation: pop .35s var(--ease) both; }
+.closed-ico { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--blue) 24%, transparent); color: var(--text); animation: floaty 4s ease-in-out infinite; }
+.closed-day strong { font-size: 1.1rem; display: block; }
+.ticket select { background: #f8f4ea14; border-color: #f8f4ea44; color: #f8f4ea; width: 100%; }
+.ticket select option { color: #101828; }
+
+.push { border-color: color-mix(in srgb, var(--blue) 40%, transparent); }
+.push.on { border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.push-bell { font-size: 1.6rem; animation: ring 3s ease-in-out infinite; transform-origin: 50% 0; }
+.push-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 var(--ok); animation: burst 1.8s ease-out infinite; }
+@keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(14deg); } 80% { transform: rotate(-12deg); } 85% { transform: rotate(8deg); } 90% { transform: rotate(-4deg); } }

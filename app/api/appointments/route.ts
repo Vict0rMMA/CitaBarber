@@ -7,6 +7,7 @@ import { addDays, dayRange, fmtLong, todayBogota } from '@/lib/time';
 import { cleanText, isDate, isHM, isId, normalizePhone } from '@/lib/validate';
 import { actionUrl, fmtPhone } from '@/lib/actions';
 import { mail } from '@/lib/mail';
+import { pushBarber } from '@/lib/push';
 import { notify } from '@/lib/whatsapp';
 
 const MAX_ACTIVE_PER_CLIENT = 4;
@@ -37,10 +38,11 @@ export const POST = (req: Request) =>
     const i = slots.findIndex((s) => s.time === time);
     const picked = [slots[i]];
     if (mode === 'both') {
-      // el segundo turno debe ser el siguiente, sin saltos entre franjas
-      const next = slots[i + 1];
-      if (next && new Date(next.startsAt).getTime() - new Date(slots[i].startsAt).getTime() === minutes * 60_000) picked.push(next);
-      else return fail('Para dos personas se necesitan dos turnos seguidos libres. Elige otra hora.', 409);
+      // la otra persona puede ir a otra hora (guestTime); si no se indica, el turno siguiente
+      const gt = body?.guestTime;
+      const second = isHM(gt) ? slots.find((s) => s.time === gt) : slots[i + 1];
+      if (!second || second.time === time) return fail('Elige la hora de la otra persona', 409);
+      picked.push(second);
     }
     if (picked.some((s) => s?.status !== 'free')) return fail('Ese horario ya no está disponible', 409);
 
@@ -106,7 +108,7 @@ export const POST = (req: Request) =>
       mail(barber.email, mode === 'both' ? `Nueva cita para 2: ${name} y ${guest} · ${when}` : mode === 'other' ? `Nueva cita: ${guest} (la pidió ${name}) · ${when}` : `Nueva cita: ${name} · ${when}`, {
         title: mode === 'both' ? 'Tienes una cita nueva para 2 personas' : 'Tienes una cita nueva',
         intro: mode === 'both'
-          ? `Un cliente pidió dos turnos seguidos (${minutes * 2} min). Confírmala o cancélala con un toque.`
+          ? 'Un cliente pidió turno para 2 personas (pueden ir a horas distintas). Confírmala o cancélala con un toque.'
           : 'Un cliente pidió turno. Confírmala o cancélala con un toque.',
         rows: [
           ['Cliente', name],
@@ -114,11 +116,17 @@ export const POST = (req: Request) =>
           ...(mode === 'other' ? ([['Es para', guest as string]] as [string, string][]) : []),
           ['Celular', fmtPhone(phone)],
           ['Cuándo', when],
+          ...(mode === 'both' ? ([['Acompañante a las', fmtLong(picked[1].startsAt)]] as [string, string][]) : []),
         ],
         buttons: [
           { label: 'Confirmar cita', url: actionUrl(groupId, 'confirm') },
           { label: 'Cancelar', url: actionUrl(groupId, 'cancel'), secondary: true },
         ],
+      }),
+      pushBarber(barberId, {
+        title: mode === 'both' ? '📅 Nueva cita para 2' : '📅 Nueva cita por confirmar',
+        body: `${mode === 'other' ? `${guest} (la pidió ${name})` : mode === 'both' ? `${name} y ${guest}` : name} · ${when}`,
+        tag: `cita-${groupId}`,
       }),
       notify(
         barber.phone,
