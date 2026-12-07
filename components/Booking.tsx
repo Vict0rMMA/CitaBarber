@@ -399,8 +399,8 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                   <div><strong>No encontré citas</strong><p className="muted">No hay citas próximas con ese celular. Revisa que sea el mismo con el que pediste el turno.</p></div>
                 </div>
               ) : (
-                found.map((c) => (
-                  <div key={`${lookKey}${c.startsAt}`} className={`lk-card ${c.cancelled ? 'bad' : c.confirmed ? 'ok' : 'wait'}`}>
+                found.map((c, i) => (
+                  <div key={`${lookKey}-${i}`} className={`lk-card ${c.cancelled ? 'bad' : c.confirmed ? 'ok' : 'wait'}`}>
                     <span className="lk-ico">
                       {c.cancelled ? (
                         <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path className="lk-check" d="M6 6l12 12M18 6 6 18" /></svg>

@@ -644,3 +644,6 @@ html { scroll-padding-top: 12px; }
   .cta-row .btn.ghost { flex: 1 1 0; justify-content: center; padding-inline: 12px; white-space: nowrap; }
 }
 .cta-row .btn.lg { padding-inline: 20px; min-height: 52px; }
+.mine, .mine-card, .mine-card > *, .lookup, .lookup-row > * { min-width: 0; }
+.mine { box-sizing: border-box; }
+.mine-card .lk-card { max-width: 100%; }

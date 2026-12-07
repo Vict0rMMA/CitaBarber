@@ -19,7 +19,9 @@ export const POST = (req: Request) =>
     const mine = (status: 'booked' | 'cancelled', from: Date) =>
       appointments().where('clientPhone', '==', phone).where('status', '==', status).where('startsAt', '>=', Timestamp.fromDate(from)).orderBy('startsAt').limit(10).get();
     const [booked, cancelled] = await Promise.all([mine('booked', startOfToday), mine('cancelled', startOfToday)]);
-    const docs = [...booked.docs, ...cancelled.docs.filter((d) => d.get('cancelledBy') === 'barber')];
+    // Solo las citas vigentes. Si no hay ninguna, se muestra únicamente la última que el barbero canceló.
+    const byBarber = cancelled.docs.filter((d) => d.get('cancelledBy') === 'barber');
+    const docs = booked.docs.length ? booked.docs : byBarber.slice(-1);
     const names = new Map<string, string>();
     await Promise.all(
       [...new Set(docs.map((d) => d.get('barberId') as string))].map(async (id) => names.set(id, ((await barbers().doc(id).get()).get('name') as string) ?? 'Barbero')),
