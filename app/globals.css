@@ -633,3 +633,14 @@ html { scroll-padding-top: 12px; }
   .nav { padding-top: 14px; }
 }
 .brand .logo { border: 1px solid #ffffff1f; }
+
+/* Botones del inicio: Pedir turno (principal) + atajos cortos */
+.cta-row { gap: 10px; }
+.cta-row .btn.ghost { color: #fff; background: #ffffff12; border: 1px solid #ffffff33; gap: 8px; backdrop-filter: none; }
+.cta-row .btn.ghost svg { color: var(--brass); flex: none; }
+@media (max-width: 520px) {
+  .cta-row .btn.lg { min-height: 50px; padding-inline: 18px; font-size: 1rem; }
+  .cta-row .btn:first-child { flex: 1 1 100%; }
+  .cta-row .btn.ghost { flex: 1 1 0; justify-content: center; padding-inline: 12px; white-space: nowrap; }
+}
+.cta-row .btn.lg { padding-inline: 20px; min-height: 52px; }

@@ -37,6 +37,11 @@ export default async function Home() {
               <p className="lead">Pide tu turno desde el celular y llega directo a la silla. El barbero te confirma y listo, sin llamadas ni mensajes.</p>
               <div className="cta-row">
                 <a className="btn lg" href="#reservar">Pedir turno</a>
+                <a className="btn ghost lg" href="#mis-citas">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="m8 12.5 3 3 5-6" /></svg>
+                  ¿Ya me aceptó?
+                </a>
+                <a className="btn ghost lg" href="#faq">Preguntas</a>
               </div>
               <NextSlots data={init.nextFree} />
               <ol className="steps-inline">
@@ -54,20 +59,6 @@ export default async function Home() {
         </div>
 
         <div className="wrap">
-          <nav className="quick" aria-label="Qué quieres hacer">
-            <a href="#reservar" className="q-card">
-              <span className="q-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4M16 3v4M3 10h18" /></svg></span>
-              <b>Pedir turno</b><small>Elige día y hora</small>
-            </a>
-            <a href="#mis-citas" className="q-card">
-              <span className="q-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="m8 12.5 3 3 5-6" /></svg></span>
-              <b>Mi cita</b><small>¿Ya me aceptó?</small>
-            </a>
-            <a href="#faq" className="q-card">
-              <span className="q-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></svg></span>
-              <b>Preguntas</b><small>Lo que más piden</small>
-            </a>
-          </nav>
           <Booking initialBarbers={init.barbers} />
 
           {GALLERY.length > 0 && (
