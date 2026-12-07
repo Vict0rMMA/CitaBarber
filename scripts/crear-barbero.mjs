@@ -6,8 +6,8 @@ import { getFirestore } from 'firebase-admin/firestore';
 const [name, rawPhone, rawEmail, password] = process.argv.slice(2);
 const email = (rawEmail ?? '').trim().toLowerCase();
 const d = (rawPhone ?? '').replace(/\D/g, '');
-const phone = /^3\d{9}$/.test(d) ? `57${d}` : d;
-if (!name || !/^573\d{9}$/.test(phone) || !/^\S+@\S+\.\S+$/.test(email) || (password ?? '').length < 8) {
+const phone = rawPhone === '-' ? '' : /^3\d{9}$/.test(d) ? `57${d}` : d; // '-' = sin celular por ahora
+if (!name || (phone !== '' && !/^573\d{9}$/.test(phone)) || !/^\S+@\S+\.\S+$/.test(email) || (password ?? '').length < 8) {
   console.error('Uso: node --env-file=.env.local scripts/crear-barbero.mjs "Nombre" 3001234567 correo@x.com clave(min 8)');
   process.exit(1);
 }
