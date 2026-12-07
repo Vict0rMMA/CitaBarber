@@ -453,3 +453,10 @@ body::after { position: absolute; top: 0; left: 0; background: repeating-linear-
 .lk-card.none { background: var(--raised); border-color: var(--line-strong); }
 .lk-card.none .lk-ico { background: var(--surface); color: var(--muted); }
 @keyframes burst { from { transform: scale(1); opacity: .7; } to { transform: scale(1.7); opacity: 0; } }
+
+/* avisos: flotan sobre la pantalla (siempre se ven, aunque estés abajo) y se cierran con la X */
+.notice { position: fixed; z-index: 90; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; max-width: 480px; margin-inline: auto; box-shadow: 0 18px 40px -12px #000c, 0 2px 6px #0006; border-width: 1px; border-radius: 18px; animation: toast-in .3s var(--ease) both; }
+.notice.err { background: color-mix(in srgb, var(--bad-bg) 96%, #000); }
+.notice-body p { color: var(--text); opacity: .85; }
+.notice-x { width: 44px; height: 44px; margin: -8px -8px -8px 0; display: grid; place-items: center; font-size: 1.8rem; border-radius: 50%; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-16px) scale(.98); } to { opacity: 1; transform: none; } }

@@ -7,7 +7,7 @@ export type NoticeData = { ok: boolean; title?: string; text: string } | null;
 export function Notice({ value, onClose }: { value: NoticeData; onClose: () => void }) {
   useEffect(() => {
     if (!value) return;
-    const t = setTimeout(onClose, 9000);
+    const t = setTimeout(onClose, value.ok ? 7000 : 12000);
     return () => clearTimeout(t);
   }, [value, onClose]);
 
@@ -22,7 +22,7 @@ export function Notice({ value, onClose }: { value: NoticeData; onClose: () => v
         )}
       </span>
       <div className="notice-body">
-        <strong>{value.title ?? (value.ok ? 'Listo' : 'Ups, algo salió mal')}</strong>
+        <strong>{value.title ?? (value.ok ? 'Listo' : 'Revisa esto')}</strong>
         <p>{value.text}</p>
       </div>
       <button type="button" className="notice-x" aria-label="Cerrar">×</button>
