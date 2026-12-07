@@ -28,6 +28,7 @@ export function DayPicker({ value, onChange, months = 4 }: Props) {
     setView({ y: d.getUTCFullYear(), m: d.getUTCMonth() + 1 });
   };
   const limit = addDays(today, months * 31);
+  const pretty = value ? new Date(`${value}T12:00:00Z`).toLocaleDateString('es-CO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '') : '';
 
   return (
     <div className="cal">
@@ -56,6 +57,7 @@ export function DayPicker({ value, onChange, months = 4 }: Props) {
           ),
         )}
       </div>
+      {pretty && <p className="cal-pick">Elegiste: <b>{pretty}</b></p>}
     </div>
   );
 }
