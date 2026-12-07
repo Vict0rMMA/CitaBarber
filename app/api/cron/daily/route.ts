@@ -3,6 +3,7 @@ import { appointments, barbers } from '@/lib/firebase';
 import { fail, handle, json } from '@/lib/http';
 import { safeTokenEqual } from '@/lib/session';
 import { dayRange, fmtTime, todayBogota } from '@/lib/time';
+import { mail } from '@/lib/mail';
 import { notify } from '@/lib/whatsapp';
 
 export const dynamic = 'force-dynamic';
@@ -20,22 +21,26 @@ export const GET = (req: Request) =>
       appointments().where('status', '==', 'booked').where('startsAt', '>=', Timestamp.fromDate(from)).where('startsAt', '<', Timestamp.fromDate(to)).orderBy('startsAt').get(),
       barbers().where('active', '==', true).get(),
     ]);
-    const phones = new Map(active.docs.map((d) => [d.id, d.get('phone') as string]));
+    const contacts = new Map(active.docs.map((d) => [d.id, { phone: d.get('phone') as string, email: d.get('email') as string }]));
 
-    const byBarber = new Map<string, { phone: string; items: string[] }>();
+    const byBarber = new Map<string, { phone: string; email: string; items: string[] }>();
     for (const d of snap.docs) {
       const barberId: string = d.get('barberId');
-      const phone = phones.get(barberId);
-      if (!phone) continue;
-      const entry = byBarber.get(barberId) ?? { phone, items: [] };
+      const c = contacts.get(barberId);
+      if (!c) continue;
+      const entry = byBarber.get(barberId) ?? { ...c, items: [] };
       entry.items.push(`${fmtTime(d.get('startsAt').toDate().toISOString())} ${d.get('clientName')}`);
       byBarber.set(barberId, entry);
     }
 
     const results = await Promise.all(
-      [...byBarber.values()].map(({ phone, items }) =>
-        notify(phone, `☀️ Buenos días. Hoy tienes ${items.length} cita(s): ${items.join(' · ')}`),
-      ),
+      [...byBarber.values()].map(async ({ phone, email, items }) => {
+        const [m, w] = await Promise.all([
+          mail(email, `Tus citas de hoy (${items.length})`, [`Buenos días. Hoy tienes ${items.length} cita(s):`, '', ...items].join('\n')),
+          notify(phone, `☀️ Buenos días. Hoy tienes ${items.length} cita(s): ${items.join(' · ')}`),
+        ]);
+        return m || w;
+      }),
     );
     return json({ barberos: results.length, enviados: results.filter(Boolean).length });
   });

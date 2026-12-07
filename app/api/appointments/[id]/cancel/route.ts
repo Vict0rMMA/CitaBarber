@@ -3,6 +3,7 @@ import { fail, handle, json, readJson } from '@/lib/http';
 import { getSession, safeTokenEqual } from '@/lib/session';
 import { fmtDateTime } from '@/lib/time';
 import { cleanText, isId } from '@/lib/validate';
+import { mail } from '@/lib/mail';
 import { notify } from '@/lib/whatsapp';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -39,7 +40,13 @@ export const POST = (req: Request, { params }: Ctx) =>
     const when = fmtDateTime(startsAt.toISOString());
     await (byBarber
       ? notify(a.clientPhone, `❌ ${barber.name} canceló tu cita del ${when}. Motivo: ${reason}. Puedes reagendar en ${process.env.APP_URL ?? 'la app'}.`)
-      : notify(barber.phone, `❌ ${a.clientName} canceló su cita del ${when}. Motivo: ${reason}`));
+      : Promise.all([
+          mail(barber.email, `Cita cancelada: ${a.clientName} · ${when}`, `${a.clientName} (+${a.clientPhone}) canceló su cita del ${when}.
+Motivo: ${reason}
+
+El turno quedó libre otra vez.`),
+          notify(barber.phone, `❌ ${a.clientName} canceló su cita del ${when}. Motivo: ${reason}`),
+        ]));
 
     return json({ ok: true });
   });

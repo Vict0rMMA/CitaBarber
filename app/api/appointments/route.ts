@@ -5,6 +5,7 @@ import { getDaySlots } from '@/lib/slots';
 import { fail, handle, json, readJson } from '@/lib/http';
 import { addDays, fmtDateTime, todayBogota } from '@/lib/time';
 import { cleanText, isDate, isHM, isId, normalizePhone } from '@/lib/validate';
+import { mail } from '@/lib/mail';
 import { notify } from '@/lib/whatsapp';
 
 const MAX_ACTIVE_PER_CLIENT = 2;
@@ -56,7 +57,14 @@ export const POST = (req: Request) =>
     if (taken) return fail('Ese horario acaba de ser tomado', 409);
 
     const barber = (await barbers().doc(barberId).get()).data()!;
-    await notify(barber.phone, `📅 Nueva cita por confirmar: ${name} (${phone}) el ${fmtDateTime(slot.startsAt)}. Entra a ${process.env.APP_URL ?? 'la app'}/barbero para aceptarla.`);
+    const when = fmtDateTime(slot.startsAt);
+    const panel = `${process.env.APP_URL ?? ''}/barbero`;
+    await Promise.all([
+      mail(barber.email, `Nueva cita: ${name} · ${when}`, `${name} (+${phone}) pidió una cita para el ${when}.
+
+Acéptala o cancélala en tu panel: ${panel}`),
+      notify(barber.phone, `📅 Nueva cita por confirmar: ${name} (${phone}) el ${when}. Entra a ${panel} para aceptarla.`),
+    ]);
 
     return json({ id: ref.id, token, startsAt: slot.startsAt, confirmed: false, barberName: barber.name }, 201);
   });
