@@ -29,11 +29,11 @@ export default async function Home() {
             <HeroBg />
             <div className="hero-copy">
               <h1>
-                Corte y barba
+                Tu corte,
                 <br />
-                con <mark>Alejo.</mark>
+                <mark>a tu hora.</mark>
               </h1>
-              <p className="lead">Pide tu turno desde el celular y llega directo a la silla. Él te confirma y listo, sin llamadas ni mensajes.</p>
+              <p className="lead">Pide tu turno desde el celular y llega directo a la silla. El barbero te confirma y listo, sin llamadas ni mensajes.</p>
               <div className="cta-row">
                 <a className="btn lg" href="#reservar">Pedir turno</a>
               </div>
@@ -41,7 +41,7 @@ export default async function Home() {
               <ol className="steps-inline">
                 <li>Eliges día y hora</li>
                 <li>Dejas tu nombre y celular</li>
-                <li>Alejo confirma</li>
+                <li>El barbero confirma</li>
               </ol>
             </div>
 
