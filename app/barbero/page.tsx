@@ -174,7 +174,7 @@ export default function BarberPanel() {
 
             {pend.length > 0 && (
               <section className="card pend" aria-label="Citas por confirmar">
-                <h3>Por confirmar <span className="badge wait">{pend.length}</span></h3>
+                <h3 className="pend-title"><span className="pend-bell" aria-hidden>●</span>Por confirmar <span className="pend-n">{pend.length}</span></h3>
                 {pend.map((p) => (
                   <div className="row pend-row" key={p.id}>
                     <div className="grow">

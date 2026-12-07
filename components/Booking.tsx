@@ -7,7 +7,7 @@ import { SlotGrid } from '@/components/SlotGrid';
 import { Success, type Booked } from '@/components/Success';
 import { api } from '@/lib/api';
 import { useLive } from '@/lib/useLive';
-import { fmt12, fmtLong, localDate, todayBogota } from '@/lib/time';
+import { addDays, fmt12, fmtLong, localDate, todayBogota } from '@/lib/time';
 import type { Barber, Slot } from '@/lib/types';
 import { cleanText, normalizePhone } from '@/lib/validate';
 
@@ -119,18 +119,33 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
     finally { setLooking(false); }
   }
 
+  // Caché en memoria: al volver a un día ya visto se muestra al instante y se actualiza detrás
+  const cache = useRef(new Map<string, { slots: Slot[]; closed: 'off' | 'rest' | null }>());
   const loadSlots = useCallback(async (quiet = false) => {
     if (!barberId) return;
-    if (!quiet) setLoading(true);
+    const key = `${barberId}|${date}`;
+    const hit = cache.current.get(key);
+    if (!quiet) {
+      if (hit) { setSlots(hit.slots); setClosed(hit.closed); }
+      else setLoading(true);
+    }
     try {
       const day = await api<{ slots: Slot[]; closed: 'off' | 'rest' | null }>(`/api/slots?barberId=${barberId}&date=${date}`);
       const fresh = day.slots;
+      cache.current.set(key, { slots: fresh, closed: day.closed });
       setClosed(day.closed);
       setSlots((prev) => (JSON.stringify(prev) === JSON.stringify(fresh) ? prev : fresh));
       const p = pickedRef.current;
       if (quiet && p && fresh.find((s) => s.time === p.time)?.status !== 'free') {
         setPicked(null);
         setMsg({ ok: false, title: 'Ese turno se acaba de ocupar', text: 'Alguien lo tomó hace un momento. Elige otra hora, la lista ya está actualizada.' });
+      }
+      if (!quiet) {
+        // Adelanta los dos días siguientes para que al tocarlos ya estén listos
+        for (const n of [1, 2]) {
+          const d = addDays(date, n), k = `${barberId}|${d}`;
+          if (!cache.current.has(k)) api<{ slots: Slot[]; closed: 'off' | 'rest' | null }>(`/api/slots?barberId=${barberId}&date=${d}`).then((r) => cache.current.set(k, r)).catch(() => {});
+        }
       }
     }
     catch (e) { if (!quiet) setMsg({ ok: false, text: (e as Error).message }); }
@@ -297,7 +312,7 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                 <p className="ticket-empty muted">Elige una hora y aquí aparece tu turno para reservar.</p>
               )}
 
-              <section className="card" aria-labelledby="t-mis">
+              <section className="card" id="mis-citas" aria-labelledby="t-mis">
                 <h3 id="t-mis">{bookings.length > 0 ? 'Mis citas' : '¿Ya pediste tu turno?'}</h3>
                 {bookings.map((b) => (
                   <div key={b.id} className="row">

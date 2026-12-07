@@ -18,6 +18,7 @@ export default async function Home() {
         <Brand />
         <div className="nav-links">
           <a href="#reservar" className="nav-text">Pedir turno</a>
+          <a href="#mis-citas" className="nav-text">Mi cita</a>
           <a href="#faq" className="nav-text">Preguntas</a>
           <Link href="/barbero" className="nav-link">Acceso barbero</Link>
         </div>
@@ -53,6 +54,20 @@ export default async function Home() {
         </div>
 
         <div className="wrap">
+          <nav className="quick" aria-label="Qué quieres hacer">
+            <a href="#reservar" className="q-card">
+              <span className="q-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4M16 3v4M3 10h18" /></svg></span>
+              <b>Pedir turno</b><small>Elige día y hora</small>
+            </a>
+            <a href="#mis-citas" className="q-card">
+              <span className="q-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="m8 12.5 3 3 5-6" /></svg></span>
+              <b>Mi cita</b><small>¿Ya me aceptó?</small>
+            </a>
+            <a href="#faq" className="q-card">
+              <span className="q-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></svg></span>
+              <b>Preguntas</b><small>Lo que más piden</small>
+            </a>
+          </nav>
           <Booking initialBarbers={init.barbers} />
 
           {GALLERY.length > 0 && (

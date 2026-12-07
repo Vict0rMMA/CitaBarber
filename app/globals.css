@@ -549,3 +549,22 @@ body::after { top: env(safe-area-inset-top); }
 .pend h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .pend-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 480px) { .pend-row .grow { flex-basis: 100%; } .pend-row .btn { flex: 1; } }
+
+/* Accesos rápidos del inicio */
+.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 8px; }
+.q-card { display: grid; justify-items: center; text-align: center; gap: 2px; padding: 14px 8px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); transition: transform .15s var(--ease), border-color .15s, background .15s; -webkit-tap-highlight-color: transparent; }
+.q-card:active { transform: scale(.97); }
+@media (hover: hover) { .q-card:hover { border-color: var(--brass); transform: translateY(-2px); } }
+.q-ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ff6b7d, #c81d34); box-shadow: 0 10px 20px -10px #ff4d63; margin-bottom: 6px; }
+.q-card b { font-size: 1.02rem; font-weight: 800; letter-spacing: -.01em; }
+.q-card small { font-size: .78rem; color: var(--muted); line-height: 1.25; }
+@media (max-width: 380px) { .q-card small { display: none; } }
+html { scroll-padding-top: 12px; }
+
+/* Por confirmar (panel del barbero) */
+.pend { border-color: color-mix(in srgb, var(--brass) 45%, var(--line-strong)); background: linear-gradient(135deg, color-mix(in srgb, var(--brass) 10%, var(--surface)), var(--surface) 65%); }
+.pend-title { font-size: 1.15rem; font-weight: 800; }
+.pend-bell { color: var(--brass); font-size: .7rem; animation: pop .5s var(--ease) both; }
+.pend-n { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--brass); color: #fff; font-size: .85rem; font-weight: 800; }
+.pend-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.pend-row strong { font-size: 1.02rem; }
