@@ -52,3 +52,8 @@ export function verifyPin(pin: string, stored: string) {
 }
 
 export const safeTokenEqual = safeEqual;
+
+/** Firma de un enlace de acción enviado por correo (confirmar / cancelar una cita). */
+export const actionSig = (id: string, action: 'confirm' | 'cancel') => sign(`act:${id}:${action}`);
+export const checkActionSig = (id: string, action: string, sig: unknown) =>
+  (action === 'confirm' || action === 'cancel') && typeof sig === 'string' && safeEqual(sig, actionSig(id, action));

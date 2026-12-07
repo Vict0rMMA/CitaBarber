@@ -40,7 +40,7 @@ export const GET = (req: Request) =>
             title: items.length === 1 ? 'Hoy tienes 1 cita' : `Hoy tienes ${items.length} citas`,
             intro: 'Buenos días, estas son tus citas de hoy:',
             rows: items,
-            button: { label: 'Abrir mi panel', url: `${process.env.APP_URL ?? ''}/barbero` },
+            buttons: [{ label: 'Abrir mi panel', url: `${process.env.APP_URL ?? ''}/barbero` }],
           }),
           notify(phone, `☀️ Buenos días. Hoy tienes ${items.length} cita(s): ${items.map(([t, n]) => `${t} ${n}`).join(' · ')}`),
         ]);

@@ -6,7 +6,7 @@ export type MailCard = {
   title: string;
   intro?: string;
   rows?: [label: string, value: string][];
-  button?: { label: string; url: string };
+  buttons?: { label: string; url: string; secondary?: boolean }[];
   footer?: string;
 };
 
@@ -19,8 +19,16 @@ function render(c: MailCard) {
         `<td style="padding:10px 0;border-top:1px solid #ddd7ca;color:#101828;font-size:15px;font-weight:700">${esc(v)}</td></tr>`,
     )
     .join('');
-  const button = c.button
-    ? `<p style="margin:24px 0 0"><a href="${esc(c.button.url)}" style="display:inline-block;background:#d7263d;color:#fff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:8px;font-size:15px">${esc(c.button.label)}</a></p>`
+  const buttons = (c.buttons ?? []).length
+    ? `<p style="margin:24px 0 0">` +
+      c.buttons!
+        .map((b) =>
+          b.secondary
+            ? `<a href="${esc(b.url)}" style="display:inline-block;margin:0 8px 8px 0;color:#c0392b;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:8px;font-size:15px;border:1px solid #e3b5ae">${esc(b.label)}</a>`
+            : `<a href="${esc(b.url)}" style="display:inline-block;margin:0 8px 8px 0;background:#d7263d;color:#fff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:8px;font-size:15px">${esc(b.label)}</a>`,
+        )
+        .join('') +
+      `</p>`
     : '';
   const html =
     `<div style="background:#f4f1ea;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">` +
@@ -31,10 +39,10 @@ function render(c: MailCard) {
     `<h1 style="margin:0 0 8px;font-size:22px;color:#101828">${esc(c.title)}</h1>` +
     (c.intro ? `<p style="margin:0 0 16px;color:#5d6573;font-size:15px;line-height:1.5">${esc(c.intro)}</p>` : '') +
     (rows ? `<table style="width:100%;border-collapse:collapse">${rows}</table>` : '') +
-    button +
+    buttons +
     `</div></div>` +
     `<p style="text-align:center;color:#8a8f9c;font-size:12px;margin:14px 0 0">${esc(c.footer ?? 'Aviso automático de CitaBarber')}</p></div>`;
-  const text = [c.title, c.intro, ...(c.rows ?? []).map(([k, v]) => `${k}: ${v}`), c.button?.url].filter(Boolean).join('\n');
+  const text = [c.title, c.intro, ...(c.rows ?? []).map(([k, v]) => `${k}: ${v}`), ...(c.buttons ?? []).map((b) => `${b.label}: ${b.url}`)].filter(Boolean).join('\n');
   return { html, text };
 }
 

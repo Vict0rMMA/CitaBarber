@@ -20,3 +20,6 @@ export const isId = (v: unknown): v is string => typeof v === 'string' && ID.tes
 export const isHM = (v: unknown): v is string => typeof v === 'string' && HM.test(v);
 export const isDate = (v: unknown): v is string =>
   typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+/** 573022641006 → +57 302 264 1006 */
+export const fmtPhone = (p: string) => p.replace(/^57(\d{3})(\d{3})(\d{4})$/, '+57 $1 $2 $3');

@@ -5,6 +5,7 @@ import { getDaySlots } from '@/lib/slots';
 import { fail, handle, json, readJson } from '@/lib/http';
 import { addDays, fmtLong, todayBogota } from '@/lib/time';
 import { cleanText, isDate, isHM, isId, normalizePhone } from '@/lib/validate';
+import { actionUrl, fmtPhone } from '@/lib/actions';
 import { mail } from '@/lib/mail';
 import { notify } from '@/lib/whatsapp';
 
@@ -62,9 +63,12 @@ export const POST = (req: Request) =>
     await Promise.all([
       mail(barber.email, `Nueva cita: ${name} · ${when}`, {
         title: 'Tienes una cita nueva',
-        intro: 'Un cliente pidió turno. Acéptala o cancélala desde tu panel.',
-        rows: [['Cliente', name], ['Celular', `+${phone}`], ['Cuándo', when]],
-        button: { label: 'Abrir mi panel', url: panel },
+        intro: 'Un cliente pidió turno. Confírmala o cancélala con un toque.',
+        rows: [['Cliente', name], ['Celular', fmtPhone(phone)], ['Cuándo', when]],
+        buttons: [
+          { label: 'Confirmar cita', url: actionUrl(ref.id, 'confirm') },
+          { label: 'Cancelar', url: actionUrl(ref.id, 'cancel'), secondary: true },
+        ],
       }),
       notify(barber.phone, `📅 Nueva cita por confirmar: ${name} (${phone}) el ${when}. Entra a ${panel} para aceptarla.`),
     ]);
