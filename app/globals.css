@@ -106,7 +106,7 @@ h3 { font-size: 1.05rem; }
 
 /* portada */
 .hero2 { position: relative; display: grid; gap: 28px; align-items: center; margin-top: 8px; padding: clamp(26px, 5vw, 56px); border-radius: 28px; background: var(--hero); color: #fff; overflow: hidden; }
-@media (min-width: 900px) { .hero2 { grid-template-columns: minmax(0, 1.4fr) minmax(0, .6fr); gap: 32px; } }
+@media (min-width: 900px) { .hero2 { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 24px; } }
 .hero-copy { display: grid; gap: 22px; justify-items: start; position: relative; z-index: 1; }
 .hero2 h1 { font-size: clamp(2.5rem, 9vw, 4.6rem); line-height: 1.02; letter-spacing: -0.035em; animation: rise .7s var(--ease) both; }
 .hero2 h1 mark { background: none; color: #ff5a6e; padding: 0; }
@@ -123,9 +123,9 @@ h3 { font-size: 1.05rem; }
 .steps-inline li { counter-increment: s; }
 .steps-inline li::before { content: counter(s) '. '; color: #ff5a6e; font-weight: 700; }
 
-.art { position: relative; display: grid; place-items: center; }
+.art { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .art::before { content: ''; position: absolute; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(closest-side, #ff4d6330, transparent); }
-.hero-art { width: 100%; max-width: 400px; height: auto; position: relative; overflow: visible; }
+.hero-art { flex: 1 1 0; min-width: 0; max-width: 400px; height: auto; position: relative; overflow: visible; }
 .hero-art g { transform-box: view-box; }
 .clip-float { animation: floaty 5s ease-in-out infinite; }
 .clip-buzz { animation: buzz .09s linear infinite; }
@@ -142,7 +142,7 @@ h3 { font-size: 1.05rem; }
 @keyframes snipa { 0%, 100% { transform: rotate(12deg); } 12% { transform: rotate(0.5deg); } 24% { transform: rotate(12deg); } 36% { transform: rotate(0.5deg); } 50% { transform: rotate(12deg); } }
 @keyframes snipb { 0%, 100% { transform: rotate(-12deg); } 12% { transform: rotate(-0.5deg); } 24% { transform: rotate(-12deg); } 36% { transform: rotate(-0.5deg); } 50% { transform: rotate(-12deg); } }
 @keyframes hair { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-14px, 150px) rotate(70deg); } }
-@media (max-width: 899px) { .hero-art { max-width: 280px; } .art::before { width: 220px; height: 220px; } }
+@media (max-width: 899px) { .hero-art { max-width: 250px; } .pole2 { height: 200px !important; width: 56px !important; } .pole-cap { width: 72px !important; } .art::before { width: 220px; height: 220px; } }
 
 /* servicios: carta de barbería */
 .menu { list-style: none; padding: 0; display: grid; gap: 4px; }
@@ -396,3 +396,16 @@ input, select { border-radius: 14px; }
 @media (max-width: 360px) {
   .slots, .skel-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* poste de barbero: las franjas suben con transform (fluido en celular) */
+.pole-wrap { display: grid; justify-items: center; flex: none; animation: floaty 5s ease-in-out -1s infinite; }
+.pole-cap { width: 84px; height: 18px; border-radius: 10px; background: linear-gradient(180deg, #f3f5fa, #aeb7c8 60%, #8892a8); position: relative; z-index: 2; box-shadow: 0 8px 16px -8px #000a; }
+.pole2 { width: 60px; height: 220px; position: relative; overflow: hidden; margin: -4px 0; background: #fff; }
+.pole2 i { position: absolute; left: 0; right: 0; top: -76.37px; bottom: 0; background: repeating-linear-gradient(-45deg, #ff4d63 0 18px, #ffffff 18px 36px, #3b63d6 36px 54px); animation: climb 1.3s linear infinite; will-change: transform; }
+.pole2::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #00000055 0%, #ffffff00 24%, #ffffff66 36%, #ffffff00 50%, #ffffff00 72%, #00000066 100%); }
+@keyframes climb { to { transform: translateY(76.37px); } }
+
+/* franja de arriba en movimiento y con colores que cambian */
+body::before { width: calc(100% + 120px); background: repeating-linear-gradient(-45deg, #ff4d63 0 12px, #ffffff 12px 24px, #3b63d6 24px 36px); animation: bar 1.1s linear infinite, barhue 9s ease-in-out infinite; will-change: transform; }
+@keyframes bar { to { transform: translateX(-50.91px); } }
+@keyframes barhue { 0%, 100% { filter: hue-rotate(0deg); } 50% { filter: hue-rotate(-55deg) saturate(1.15); } }

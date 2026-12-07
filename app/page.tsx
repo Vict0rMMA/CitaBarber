@@ -40,6 +40,7 @@ export default function Home() {
             </div>
 
             <div className="art" aria-hidden>
+              <div className="pole-wrap"><div className="pole-cap" /><div className="pole2"><i /></div><div className="pole-cap" /></div>
               <HeroArt />
             </div>
           </header>
