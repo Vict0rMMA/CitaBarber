@@ -93,11 +93,17 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
   const [lookPhone, setLookPhone] = useState('');
   const [found, setFound] = useState<{ startsAt: string; confirmed: boolean; barberName: string }[] | null>(null);
   const [looking, setLooking] = useState(false);
+  const [lookKey, setLookKey] = useState(0);
+  const lkRef = useRef<HTMLDivElement>(null);
   async function lookup() {
     const phone = normalizePhone(lookPhone || client.phone);
     if (!phone) return setMsg({ ok: false, title: 'Revisa tu celular', text: 'Escríbelo con 10 dígitos, empezando por 3. Ejemplo: 3001234567.' });
     setLooking(true);
-    try { setFound((await api<{ citas: { startsAt: string; confirmed: boolean; barberName: string }[] }>('/api/appointments/lookup', { method: 'POST', body: JSON.stringify({ phone }) })).citas); }
+    try {
+      setFound((await api<{ citas: { startsAt: string; confirmed: boolean; barberName: string }[] }>('/api/appointments/lookup', { method: 'POST', body: JSON.stringify({ phone }) })).citas);
+      setLookKey((k) => k + 1);
+      setTimeout(() => lkRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    }
     catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
     finally { setLooking(false); }
   }
@@ -266,13 +272,33 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                     <input type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="3001234567" aria-label="Tu celular" value={lookPhone} onChange={(e) => setLookPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && lookup()} />
                     <button className="btn" disabled={looking} onClick={lookup}>{looking ? 'Buscando…' : 'Ver mi cita'}</button>
                   </div>
-                  {found && (found.length === 0
-                    ? <p className="muted">No encontré citas próximas con ese celular.</p>
-                    : found.map((c) => (
-                        <div key={c.startsAt} className="row">
-                          <div className="grow"><strong>{fmtLong(c.startsAt)}</strong><p className="muted">{c.barberName}</p><span className={`badge ${c.confirmed ? 'ok' : 'wait'}`}>{c.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span></div>
+                  {found && (
+                    <div className="lk" ref={lkRef} aria-live="polite">
+                      {found.length === 0 ? (
+                        <div className="lk-card none" key={`n${lookKey}`}>
+                          <span className="lk-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg></span>
+                          <div><strong>No encontré citas</strong><p className="muted">No hay citas próximas con ese celular. Revisa que sea el mismo con el que pediste el turno.</p></div>
                         </div>
-                      )))}
+                      ) : (
+                        found.map((c) => (
+                          <div key={`${lookKey}${c.startsAt}`} className={`lk-card ${c.confirmed ? 'ok' : 'wait'}`}>
+                            <span className="lk-ico">
+                              {c.confirmed ? (
+                                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path className="lk-check" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                              ) : (
+                                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path className="lk-hand" d="M12 12V7" /></svg>
+                              )}
+                            </span>
+                            <div>
+                              <strong>{c.confirmed ? '¡Cita confirmada!' : 'Esperando confirmación'}</strong>
+                              <p>{fmtLong(c.startsAt)}</p>
+                              <p className="muted">{c.confirmed ? `${c.barberName} ya la aceptó. ¡Te esperamos!` : `${c.barberName} aún no la confirma. Esta página se actualiza sola.`}</p>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
               </section>
             </aside>
