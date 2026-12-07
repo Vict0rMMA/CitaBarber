@@ -71,6 +71,37 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
 
   const pickedRef = useRef<Slot | null>(null);
   pickedRef.current = picked;
+  // Mis citas: el estado (pendiente / confirmada / cancelada) se refresca solo
+  const bookingsRef = useRef<Booked[]>([]);
+  bookingsRef.current = bookings;
+  const refreshStatus = useCallback(async () => {
+    const mine = bookingsRef.current;
+    if (!mine.length) return;
+    const list = await Promise.all(
+      mine.map((b) =>
+        api<{ status: string; confirmed: boolean }>(`/api/appointments/${b.id}/status?token=${b.token}`)
+          .then((x) => (x.status === 'booked' ? { ...b, confirmed: x.confirmed } : null))
+          .catch(() => b),
+      ),
+    );
+    const next = list.filter(Boolean) as Booked[];
+    if (JSON.stringify(next) !== JSON.stringify(mine)) saveBookings(next);
+  }, []);
+  useLive(refreshStatus, 15_000);
+
+  // Consultar con el celular (por si cerró la app, cambió de navegador o borró los datos)
+  const [lookPhone, setLookPhone] = useState('');
+  const [found, setFound] = useState<{ startsAt: string; confirmed: boolean; barberName: string }[] | null>(null);
+  const [looking, setLooking] = useState(false);
+  async function lookup() {
+    const phone = normalizePhone(lookPhone || client.phone);
+    if (!phone) return setMsg({ ok: false, title: 'Revisa tu celular', text: 'Escríbelo con 10 dígitos, empezando por 3. Ejemplo: 3001234567.' });
+    setLooking(true);
+    try { setFound((await api<{ citas: { startsAt: string; confirmed: boolean; barberName: string }[] }>('/api/appointments/lookup', { method: 'POST', body: JSON.stringify({ phone }) })).citas); }
+    catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
+    finally { setLooking(false); }
+  }
+
   const loadSlots = useCallback(async (quiet = false) => {
     if (!barberId) return;
     if (!quiet) setLoading(true);
@@ -118,6 +149,7 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
       });
       store.set('cliente', { name, phone: phone.slice(2) }); // se guarda sin el 57
       saveBookings([...bookings, ...res.bookings]);
+      navigator.storage?.persist?.().catch(() => {}); // pide al navegador no borrar estos datos
       setDone(res.bookings);
       setMode('me'); setGuest('');
     } catch (e) {
@@ -215,21 +247,34 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                 <p className="ticket-empty muted">Elige una hora y aquí aparece tu turno para reservar.</p>
               )}
 
-              {bookings.length > 0 && (
-                <section className="card" aria-labelledby="t-mis">
-                  <h3 id="t-mis">Mis citas</h3>
-                  {bookings.map((b) => (
-                    <div key={b.id} className="row">
-                      <div className="grow">
-                        <strong>{fmtLong(b.startsAt)}</strong>
-                        <p className="muted">{b.barberName}{b.person && bookings.some((x) => x !== b && Math.abs(new Date(x.startsAt).getTime() - new Date(b.startsAt).getTime()) <= 60 * 60_000 && x.person !== b.person) ? ` · para ${b.person}` : ''}</p>
-                        <span className={`badge ${b.confirmed ? 'ok' : 'wait'}`}>{b.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span>
-                      </div>
-                      <CancelForm onConfirm={(r) => cancel(b, r)} />
+              <section className="card" aria-labelledby="t-mis">
+                <h3 id="t-mis">{bookings.length > 0 ? 'Mis citas' : '¿Ya pediste tu turno?'}</h3>
+                {bookings.map((b) => (
+                  <div key={b.id} className="row">
+                    <div className="grow">
+                      <strong>{fmtLong(b.startsAt)}</strong>
+                      <p className="muted">{b.barberName}{b.person && bookings.some((x) => x !== b && Math.abs(new Date(x.startsAt).getTime() - new Date(b.startsAt).getTime()) <= 60 * 60_000 && x.person !== b.person) ? ` · para ${b.person}` : ''}</p>
+                      <span className={`badge ${b.confirmed ? 'ok' : 'wait'}`}>{b.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span>
                     </div>
-                  ))}
-                </section>
-              )}
+                    <CancelForm onConfirm={(r) => cancel(b, r)} />
+                  </div>
+                ))}
+                {bookings.some((b) => !b.confirmed) && <p className="hint">Esta página se actualiza sola: cuando el barbero confirme, aquí aparece “Confirmada”.</p>}
+                <div className="lookup">
+                  <p className="muted">{bookings.length > 0 ? '¿Pediste desde otro celular o navegador?' : 'Escribe tu celular y mira si ya te confirmaron.'}</p>
+                  <div className="lookup-row">
+                    <input type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="3001234567" aria-label="Tu celular" value={lookPhone} onChange={(e) => setLookPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && lookup()} />
+                    <button className="btn" disabled={looking} onClick={lookup}>{looking ? 'Buscando…' : 'Ver mi cita'}</button>
+                  </div>
+                  {found && (found.length === 0
+                    ? <p className="muted">No encontré citas próximas con ese celular.</p>
+                    : found.map((c) => (
+                        <div key={c.startsAt} className="row">
+                          <div className="grow"><strong>{fmtLong(c.startsAt)}</strong><p className="muted">{c.barberName}</p><span className={`badge ${c.confirmed ? 'ok' : 'wait'}`}>{c.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span></div>
+                        </div>
+                      )))}
+                </div>
+              </section>
             </aside>
           </div>
         </div>

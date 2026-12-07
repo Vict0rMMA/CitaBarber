@@ -8,7 +8,7 @@ import { Notice, type NoticeData } from '@/components/Notice';
 import { SwipeRow } from '@/components/SwipeRow';
 import { api } from '@/lib/api';
 import { useLive } from '@/lib/useLive';
-import { fmt12, todayBogota } from '@/lib/time';
+import { fmt12, fmtLong, todayBogota } from '@/lib/time';
 import type { AvailabilityDay, DayOverride, Slot } from '@/lib/types';
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -153,6 +153,9 @@ export default function BarberPanel() {
                                 {upcoming && (
                                   <div className="actions">
                                     {!a.confirmed && <button className="btn ok" onClick={() => confirm(a.id)}>Aceptar</button>}
+                                    {a.confirmed && (
+                                      <a className="btn ghost" target="_blank" rel="noreferrer" href={`https://wa.me/${a.clientPhone}?text=${encodeURIComponent(`Hola ${a.clientName}, tu cita del ${fmtLong(s.startsAt)} quedó confirmada ✅ Te espero.`)}`}>Avisar por WhatsApp</a>
+                                    )}
                                     {asking === a.id ? null : <button className="btn ghost danger" onClick={() => setAsking(a.id)}>Cancelar</button>}
                                   </div>
                                 )}

@@ -431,3 +431,7 @@ body::after { position: absolute; top: 0; left: 0; background: repeating-linear-
 @media (max-width: 520px) { .hsheen { display: none; } }
 
 .update-bar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; background: var(--navy); color: var(--on-navy); border: 0; border-radius: 999px; padding: 12px 20px; box-shadow: var(--sh); cursor: pointer; animation: rise .3s var(--ease) both; }
+
+.lookup { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.lookup-row { display: flex; gap: 8px; }
+.lookup-row input { flex: 1 1 0; min-width: 0; }
