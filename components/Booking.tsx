@@ -357,7 +357,7 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
       <section className="sec mine" id="mis-citas" aria-labelledby="t-mis">
         <div className="sec-head">
           <h2 id="t-mis">Mi cita</h2>
-          <p className="muted">{bookings.length > 0 ? 'Mira si el barbero ya aceptó tu turno.' : 'Escribe tu celular y mira si el barbero ya aceptó tu turno.'}</p>
+          <p className="muted">Mira si el barbero ya aceptó tu turno.</p>
         </div>
         <div className="mine-card">
         {bookings.map((b) => (
@@ -386,10 +386,21 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
         ))}
         {bookings.some((b) => !b.confirmed && !b.cancelled) && <p className="hint">Esta página se actualiza sola: cuando el barbero confirme, aquí aparece “Confirmada”.</p>}
         <div className="lookup">
-          <p className="muted">{bookings.length > 0 ? '¿Pediste desde otro celular o navegador?' : 'Escribe tu celular y mira si ya te confirmaron.'}</p>
+          <div className="lookup-head">
+            <span className="lookup-ico" aria-hidden>
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4M16 3v4M3 10h18m-10 5 2 2 4-4" /></svg>
+            </span>
+            <div>
+              <strong>{bookings.length > 0 ? '¿Pediste desde otro celular?' : 'Consulta tu turno'}</strong>
+              <span className="muted">Escribe tu número y mira el estado de tu cita.</span>
+            </div>
+          </div>
           <div className="lookup-row">
-            <input type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="3001234567" aria-label="Tu celular" value={lookPhone} onChange={(e) => setLookPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && lookup()} />
-            <button className="btn" disabled={looking} onClick={lookup}>{looking ? 'Buscando…' : 'Ver mi cita'}</button>
+            <label className="phone-field">
+              <span aria-hidden>+57</span>
+              <input type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="300 123 4567" aria-label="Tu celular" value={lookPhone} onChange={(e) => setLookPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && lookup()} />
+            </label>
+            <button className="btn lg" disabled={looking} onClick={lookup}>{looking ? 'Buscando…' : 'Ver mi cita'}</button>
           </div>
           {found && (
             <div className="lk" ref={lkRef} aria-live="polite">

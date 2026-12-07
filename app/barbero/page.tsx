@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Brand } from '@/components/Brand';
+import { Brand, Logo } from '@/components/Brand';
 import { CancelForm } from '@/components/CancelForm';
 import { DayPicker } from '@/components/DayPicker';
 import { Notice, type NoticeData } from '@/components/Notice';
@@ -117,7 +117,12 @@ export default function BarberPanel() {
   const now = Date.now();
 
   return (
-    <Shell right={<span className="muted">Panel del barbero</span>}>
+    <Shell right={
+      <span className="panel-tag">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Z" /><path d="m9 12 2.2 2.2L15.5 10" /></svg>
+        Panel del barbero
+      </span>
+    }>
       <main className="wrap">
         <header className="top">
           <div>
@@ -281,14 +286,16 @@ function Shell({ children, right }: { children: React.ReactNode; right?: React.R
 function Login({ onLogin }: { onLogin: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   return (
     <Shell>
-      <main className="wrap center">
+      <main className="wrap center login-wrap">
+        <div className="login-glow" aria-hidden />
         <form
-          className="card auth"
+          className="auth2"
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true); setError('');
@@ -297,16 +304,27 @@ function Login({ onLogin }: { onLogin: () => void }) {
             finally { setBusy(false); }
           }}
         >
-          <h1>Ingreso barbero</h1>
-          <p className="muted">Entra con tu correo para gestionar tus citas: aceptar, cancelar y definir tu horario.</p>
-          <label className="field">Correo
-            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Logo size={76} />
+          <h1>Hola, barbero</h1>
+          <p className="muted">Entra para aceptar citas, cancelar y definir tu horario.</p>
+          <label className="ifield">
+            <span className="ilabel">Correo</span>
+            <span className="ibox">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 8 8 6 8-6" /></svg>
+              <input type="email" autoComplete="email" inputMode="email" autoCapitalize="none" placeholder="tucorreo@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </span>
           </label>
-          <label className="field">Contraseña
-            <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <label className="ifield">
+            <span className="ilabel">Contraseña</span>
+            <span className="ibox">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4" y="10" width="16" height="11" rx="3" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+              <input type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <button type="button" className="ishow" onClick={() => setShow((v) => !v)} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}>{show ? 'Ocultar' : 'Ver'}</button>
+            </span>
           </label>
           {error && <p className="alert err" role="alert">{error}</p>}
-          <button className="btn" disabled={busy}>{busy ? 'Ingresando…' : 'Entrar'}</button>
+          <button className="btn lg block" disabled={busy}>{busy ? 'Ingresando…' : 'Entrar'}</button>
+          <p className="login-foot">Acceso solo para el barbero</p>
         </form>
       </main>
     </Shell>
