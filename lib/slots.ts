@@ -35,7 +35,7 @@ export async function getDaySlots(barberId: string, date: string, withClients = 
         startsAt: start.toISOString(),
         status: a ? 'booked' : start.getTime() <= now ? 'past' : 'free',
         ...(a && withClients
-          ? { appointment: { id: a.id, clientName: a.get('clientName'), clientPhone: a.get('clientPhone'), confirmed: a.get('confirmed') === true } }
+          ? { appointment: { id: a.id, clientName: a.get('clientName'), clientPhone: a.get('clientPhone'), confirmed: a.get('confirmed') === true, bookedBy: a.get('bookedBy') } }
           : {}),
       });
     }

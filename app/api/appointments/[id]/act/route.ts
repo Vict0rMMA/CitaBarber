@@ -1,5 +1,5 @@
 import { appointments } from '@/lib/firebase';
-import { cancelAppointment, confirmAppointment, fmtPhone } from '@/lib/actions';
+import { cancelGroup, confirmAppointment, fmtPhone } from '@/lib/actions';
 import { fail, handle, json, readJson } from '@/lib/http';
 import { checkActionSig } from '@/lib/session';
 import { fmtLong } from '@/lib/time';
@@ -35,11 +35,11 @@ export const POST = (req: Request, { params }: Ctx) =>
     if (!isId(id) || !checkActionSig(id, action, body?.k)) return fail('Enlace inválido', 403);
 
     if (action === 'confirm') {
-      const r = await confirmAppointment(id);
+      const r = await confirmAppointment(id, undefined, true);
       return r.ok ? json({ ok: true }) : fail(r.error, r.status);
     }
     const reason = cleanText(body?.reason, 3, 200);
     if (!reason) return fail('Escribe el motivo (3 a 200 caracteres)');
-    const r = await cancelAppointment(id, reason, 'barber');
+    const r = await cancelGroup(id, reason, 'barber');
     return r.ok ? json({ ok: true }) : fail(r.error, r.status);
   });

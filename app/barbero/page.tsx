@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Brand } from '@/components/Brand';
 import { CancelForm } from '@/components/CancelForm';
-import { Notice, type NoticeData } from '@/components/Notice';
 import { DayPicker } from '@/components/DayPicker';
+import { Notice, type NoticeData } from '@/components/Notice';
+import { SwipeRow } from '@/components/SwipeRow';
 import { api } from '@/lib/api';
 import { fmt12, todayBogota } from '@/lib/time';
 import type { AvailabilityDay, Slot } from '@/lib/types';
@@ -18,6 +19,7 @@ export default function BarberPanel() {
   const [date, setDate] = useState(todayBogota);
   const [agenda, setAgenda] = useState<Agenda | null>(null);
   const [notice, setNotice] = useState<NoticeData>(null);
+  const [asking, setAsking] = useState<string | null>(null); // cita a la que se le pide el motivo (gesto de cancelar)
   const setError = (text: string) => setNotice(text ? { ok: false, text } : null);
 
   const load = useCallback(async () => {
@@ -32,6 +34,7 @@ export default function BarberPanel() {
   }, [date]);
 
   useEffect(() => {
+    setAgenda(null);
     load();
     const t = setInterval(load, 30_000);
     return () => clearInterval(t);
@@ -40,6 +43,7 @@ export default function BarberPanel() {
   async function cancel(id: string, reason: string) {
     try {
       await api(`/api/appointments/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) });
+      setAsking(null);
       setNotice({ ok: true, title: 'Cita cancelada', text: 'Avisamos al cliente y el turno quedó libre.' });
       load();
     } catch (e) {
@@ -57,68 +61,135 @@ export default function BarberPanel() {
     }
   }
 
-  if (auth === null) return null;
+  async function cancelDay(reason: string) {
+    try {
+      const r = await api<{ cancelled: number }>('/api/barber/cancel-day', { method: 'POST', body: JSON.stringify({ date, reason }) });
+      setNotice({
+        ok: true,
+        title: 'Día cancelado',
+        text: r.cancelled ? `Cancelamos ${r.cancelled} cita(s) y avisamos a los clientes.` : 'No había citas para cancelar ese día.',
+      });
+      load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  if (auth === null) return <Shell><div className="wrap"><div className="skel" style={{ height: 120 }} /></div></Shell>;
   if (!auth) return <Login onLogin={load} />;
 
-  const booked = agenda?.slots.filter((s) => s.status === 'booked').length ?? 0;
-  const pending = agenda?.slots.filter((s) => s.appointment && !s.appointment.confirmed).length ?? 0;
+  const slots = agenda?.slots ?? [];
+  const booked = slots.filter((s) => s.status === 'booked').length;
+  const pending = slots.filter((s) => s.appointment && !s.appointment.confirmed).length;
+  const free = slots.filter((s) => s.status === 'free').length;
+  const now = Date.now();
 
   return (
-    <>
-    <nav className="nav"><Brand /><span className="muted">Panel del barbero</span></nav>
-    <main className="wrap">
-      <header className="top">
-        <div>
-          <p className="eyebrow">Hola,</p>
-          <h1>{agenda?.name}</h1>
+    <Shell right={<span className="muted">Panel del barbero</span>}>
+      <main className="wrap">
+        <header className="top">
+          <div>
+            <p className="eyebrow">Hola,</p>
+            <h1>{agenda?.name ?? '…'}</h1>
+          </div>
+          <button className="btn ghost" onClick={async () => { await api('/api/barber/login', { method: 'DELETE' }); setAuth(false); }}>
+            Salir
+          </button>
+        </header>
+
+        <div className="chips" role="tablist" aria-label="Secciones">
+          <button role="tab" aria-selected={tab === 'agenda'} className={`chip ${tab === 'agenda' ? 'active' : ''}`} onClick={() => setTab('agenda')}>Agenda</button>
+          <button role="tab" aria-selected={tab === 'horario'} className={`chip ${tab === 'horario' ? 'active' : ''}`} onClick={() => setTab('horario')}>Mi horario</button>
         </div>
-        <button className="btn ghost" onClick={async () => { await api('/api/barber/login', { method: 'DELETE' }); setAuth(false); }}>
-          Salir
-        </button>
-      </header>
 
-      <div className="chips">
-        <button className={`chip ${tab === 'agenda' ? 'active' : ''}`} onClick={() => setTab('agenda')}>Agenda</button>
-        <button className={`chip ${tab === 'horario' ? 'active' : ''}`} onClick={() => setTab('horario')}>Mi horario</button>
-      </div>
+        <Notice value={notice} onClose={() => setNotice(null)} />
 
-      <Notice value={notice} onClose={() => setNotice(null)} />
+        {tab === 'agenda' ? (
+          <>
+            <section className="card">
+              <DayPicker value={date} onChange={setDate} />
+            </section>
 
-      {tab === 'agenda' ? (
-        <section className="card">
-          <DayPicker value={date} onChange={setDate} />
-          <p className="muted">{booked} cita(s) este día{pending > 0 && <> · <strong className="gold">{pending} por confirmar</strong></>}</p>
-          {!agenda?.slots.length && <p className="muted">No trabajas este día.</p>}
-          {agenda?.slots.map((s) => (
-            <div key={s.time} className={`row turn ${s.status}`}>
-              <strong>{fmt12(s.time)}</strong>
-              {s.appointment ? (
+            <div className="stats" aria-label="Resumen del día">
+              <div className="stat"><strong>{agenda ? booked : '–'}</strong><span>Citas</span></div>
+              <div className={`stat ${pending ? 'hot' : ''}`}><strong>{agenda ? pending : '–'}</strong><span>Por confirmar</span></div>
+              <div className="stat"><strong>{agenda ? free : '–'}</strong><span>Libres</span></div>
+            </div>
+
+            <section className="card" aria-label="Agenda del día">
+              {!agenda ? (
+                <div role="status" aria-label="Cargando agenda" style={{ display: 'grid', gap: 10 }}>
+                  {[0, 1, 2, 3].map((i) => <div key={i} className="skel" style={{ height: 56 }} />)}
+                </div>
+              ) : !slots.length ? (
+                <p className="muted">No trabajas este día.</p>
+              ) : (
                 <>
-                  <div className="grow">
-                    {s.appointment.clientName}
-                    <a className="muted" href={`https://wa.me/${s.appointment.clientPhone}`} target="_blank" rel="noreferrer">
-                      {' '}+{s.appointment.clientPhone}
-                    </a>
-                  </div>
-                  {new Date(s.startsAt).getTime() > Date.now() && (
-                    <div className="actions">
-                      {s.appointment.confirmed
-                        ? <span className="badge ok">Confirmada</span>
-                        : <button className="btn" onClick={() => confirm(s.appointment!.id)}>Aceptar</button>}
-                      <CancelForm onConfirm={(r) => cancel(s.appointment!.id, r)} />
+                  <p className="hint">En el celular puedes deslizar una cita: a la derecha para aceptarla, a la izquierda para cancelarla.</p>
+                  <ol className="timeline">
+                    {slots.map((s) => {
+                      const a = s.appointment;
+                      const upcoming = new Date(s.startsAt).getTime() > now;
+                      const state = a ? (a.confirmed ? 'confirmed' : 'booked') : s.status;
+                      return (
+                        <li key={s.time} className={`tl ${state} ${s.status === 'past' ? 'past' : ''}`}>
+                          <time>{fmt12(s.time).replace(' a. m.', ' am').replace(' p. m.', ' pm')}</time>
+                          <span className="pin" aria-hidden />
+                          {a ? (
+                            <SwipeRow
+                              onRight={upcoming && !a.confirmed ? () => confirm(a.id) : undefined}
+                              onLeft={upcoming ? () => setAsking(a.id) : undefined}
+                            >
+                              <div className="row" style={{ border: 0, padding: 0 }}>
+                                <div className="grow">
+                                  <strong>{a.clientName}</strong>
+                                  {a.bookedBy ? <span className="muted"> · con {a.bookedBy}</span> : null}
+                                  <br />
+                                  <a className="muted" href={`https://wa.me/${a.clientPhone}`} target="_blank" rel="noreferrer">+{a.clientPhone}</a>
+                                  <br />
+                                  <span className={`badge ${a.confirmed ? 'ok' : 'wait'}`}>{a.confirmed ? 'Confirmada' : 'Pendiente'}</span>
+                                </div>
+                                {upcoming && (
+                                  <div className="actions">
+                                    {!a.confirmed && <button className="btn ok" onClick={() => confirm(a.id)}>Aceptar</button>}
+                                    {asking === a.id ? null : <button className="btn ghost danger" onClick={() => setAsking(a.id)}>Cancelar</button>}
+                                  </div>
+                                )}
+                              </div>
+                              {asking === a.id && (
+                                <CancelForm key={a.id} defaultOpen onConfirm={(r) => cancel(a.id, r)} onAbort={() => setAsking(null)} />
+                              )}
+                            </SwipeRow>
+                          ) : (
+                            <p className="slot-free-row">{s.status === 'past' ? '—' : 'Libre'}</p>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  {booked > 0 && (
+                    <div className="row" style={{ borderTop: '1px solid var(--line)', marginTop: 4 }}>
+                      <span className="grow muted">¿Se te presentó algo?</span>
+                      <CancelForm label="No puedo atender este día" placeholder="Motivo (se le avisa a los clientes)" onConfirm={cancelDay} />
                     </div>
                   )}
                 </>
-              ) : (
-                <span className="grow muted">{s.status === 'past' ? '—' : 'Libre'}</span>
               )}
-            </div>
-          ))}
-        </section>
-      ) : (
-        <ScheduleEditor onSaved={() => { setTab('agenda'); load(); }} />
-      )}
-    </main>
+            </section>
+          </>
+        ) : (
+          <ScheduleEditor onSaved={() => { setTab('agenda'); load(); }} />
+        )}
+      </main>
+    </Shell>
+  );
+}
+
+function Shell({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <>
+      <nav className="nav" aria-label="Principal"><Brand />{right ?? <Link href="/" className="nav-link">Ver como cliente</Link>}</nav>
+      {children}
     </>
   );
 }
@@ -130,28 +201,31 @@ function Login({ onLogin }: { onLogin: () => void }) {
   const [busy, setBusy] = useState(false);
 
   return (
-    <>
-    <nav className="nav"><Brand /><Link href="/" className="nav-link">Ver como cliente</Link></nav>
-    <main className="wrap center">
-      <form
-        className="card auth"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true); setError('');
-          try { await api('/api/barber/login', { method: 'POST', body: JSON.stringify({ email, password }) }); onLogin(); }
-          catch (err) { setError((err as Error).message); }
-          finally { setBusy(false); }
-        }}
-      >
-        <h1>Ingreso barbero</h1>
-        <p className="muted">Entra con tu correo para gestionar tus citas: aceptar, cancelar y definir tu horario.</p>
-        <input placeholder="Correo" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input placeholder="Contraseña" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        {error && <p className="alert err">{error}</p>}
-        <button className="btn" disabled={busy}>{busy ? 'Ingresando…' : 'Entrar'}</button>
-      </form>
-    </main>
-    </>
+    <Shell>
+      <main className="wrap center">
+        <form
+          className="card auth"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true); setError('');
+            try { await api('/api/barber/login', { method: 'POST', body: JSON.stringify({ email, password }) }); onLogin(); }
+            catch (err) { setError((err as Error).message); }
+            finally { setBusy(false); }
+          }}
+        >
+          <h1>Ingreso barbero</h1>
+          <p className="muted">Entra con tu correo para gestionar tus citas: aceptar, cancelar y definir tu horario.</p>
+          <label className="field">Correo
+            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label className="field">Contraseña
+            <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          {error && <p className="alert err" role="alert">{error}</p>}
+          <button className="btn" disabled={busy}>{busy ? 'Ingresando…' : 'Entrar'}</button>
+        </form>
+      </main>
+    </Shell>
   );
 }
 
@@ -185,7 +259,7 @@ function ScheduleEditor({ onSaved }: { onSaved: () => void }) {
     }
   }
 
-  if (!loaded) return <p className="muted">{error || 'Cargando…'}</p>;
+  if (!loaded) return error ? <p className="alert err" role="alert">{error}</p> : <div className="skel" style={{ height: 240 }} role="status" aria-label="Cargando horario" />;
 
   return (
     <section className="card">
@@ -202,13 +276,13 @@ function ScheduleEditor({ onSaved }: { onSaved: () => void }) {
           </label>
           {days[w] && (
             <>
-              <input type="time" value={days[w]!.start} onChange={(e) => edit(w, 'start', e.target.value)} />
-              <input type="time" value={days[w]!.end} onChange={(e) => edit(w, 'end', e.target.value)} />
+              <input type="time" aria-label={`${WEEKDAYS[w]}: desde`} value={days[w]!.start} onChange={(e) => edit(w, 'start', e.target.value)} />
+              <input type="time" aria-label={`${WEEKDAYS[w]}: hasta`} value={days[w]!.end} onChange={(e) => edit(w, 'end', e.target.value)} />
             </>
           )}
         </div>
       ))}
-      {error && <p className="alert err">{error}</p>}
+      {error && <p className="alert err" role="alert">{error}</p>}
       <button className="btn" onClick={save}>Guardar horario</button>
     </section>
   );
