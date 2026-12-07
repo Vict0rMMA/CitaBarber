@@ -143,7 +143,7 @@ export default function BarberPanel() {
                               <div className="row" style={{ border: 0, padding: 0 }}>
                                 <div className="grow">
                                   <strong>{a.clientName}</strong>
-                                  {a.bookedBy ? <span className="muted"> · con {a.bookedBy}</span> : null}
+                                  {a.bookedBy && a.bookedBy !== a.clientName ? <span className="muted"> · lo pidió {a.bookedBy}</span> : null}
                                   <br />
                                   <a className="muted" href={`https://wa.me/${a.clientPhone}`} target="_blank" rel="noreferrer">+{a.clientPhone}</a>
                                   <br />
