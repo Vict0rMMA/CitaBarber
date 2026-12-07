@@ -8,7 +8,7 @@ import { Notice, type NoticeData } from '@/components/Notice';
 import { SwipeRow } from '@/components/SwipeRow';
 import { api } from '@/lib/api';
 import { useLive } from '@/lib/useLive';
-import { fmt12, fmtLong, todayBogota } from '@/lib/time';
+import { addDays, fmt12, fmtLong, todayBogota } from '@/lib/time';
 import type { AvailabilityDay, DayOverride, Slot } from '@/lib/types';
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -183,8 +183,8 @@ export default function BarberPanel() {
           </>
         ) : (
           <>
-            <ScheduleEditor onSaved={() => { setTab('agenda'); load(); }} />
             <DaysOff onChanged={load} />
+            <ScheduleEditor onSaved={() => { setTab('agenda'); load(); }} />
           </>
         )}
       </main>
@@ -316,20 +316,22 @@ function DaysOff({ onChanged }: { onChanged: () => void }) {
   );
   useEffect(() => { reload(); }, [reload]);
 
-  async function save(cancelBookings = false): Promise<void> {
+  async function save(cancelBookings = false, force?: string): Promise<void> {
+    const d = force ?? date;
+    const isOff = force ? true : kind === 'off';
     setBusy(true);
     setMsg(null);
     try {
       await api('/api/barber/overrides', {
         method: 'PUT',
-        body: JSON.stringify({ date, off: kind === 'off', start, end, cancelBookings, reason: 'El barbero no atenderá ese día' }),
+        body: JSON.stringify({ date: d, off: isOff, start, end, cancelBookings, reason: 'El barbero no atenderá ese día' }),
       });
-      setMsg({ ok: true, text: kind === 'off' ? `Listo: ${prettyDate(date)} queda libre y ya nadie puede reservar.` : `Listo: ${prettyDate(date)} atiendes de ${fmt12(start)} a ${fmt12(end)}.` });
+      setMsg({ ok: true, text: isOff ? `Listo: ${prettyDate(d)} queda libre y ya nadie puede reservar.` : `Listo: ${prettyDate(d)} atiendes de ${fmt12(start)} a ${fmt12(end)}.` });
       await reload();
       onChanged();
     } catch (e) {
       const err = e as Error & { status?: number };
-      if (err.status === 409 && window.confirm(`${err.message} ¿Las cancelo y les aviso a los clientes?`)) return save(true).finally(() => setBusy(false));
+      if (err.status === 409 && window.confirm(`${err.message} ¿Las cancelo y les aviso a los clientes?`)) return save(true, force).finally(() => setBusy(false));
       setMsg({ ok: false, text: err.message });
     } finally {
       setBusy(false);
@@ -348,8 +350,13 @@ function DaysOff({ onChanged }: { onChanged: () => void }) {
 
   return (
     <section className="card" aria-labelledby="t-off">
-      <h3 id="t-off">Días libres y horarios especiales</h3>
+      <h3 id="t-off">Días que no trabajas</h3>
       <p className="muted">Elige una fecha: puedes dejarla libre (vacaciones, diligencia) o atender en otro horario solo ese día.</p>
+      <div className="chips" role="group" aria-label="Atajos">
+        <button className="chip" disabled={busy} onClick={() => { setDate(todayBogota()); save(false, todayBogota()); }}>Hoy no trabajo</button>
+        <button className="chip" disabled={busy} onClick={() => { const t = addDays(todayBogota(), 1); setDate(t); save(false, t); }}>Mañana no trabajo</button>
+      </div>
+      <p className="hint">O elige otra fecha en el calendario:</p>
       <DayPicker value={date} onChange={setDate} />
       <div className="chips" role="group" aria-label="Qué pasa ese día">
         <button className={`chip ${kind === 'off' ? 'active' : ''}`} aria-pressed={kind === 'off'} onClick={() => setKind('off')}>No trabajo ese día</button>
