@@ -118,11 +118,38 @@ export default function Home() {
           <p className="eyebrow">Reserva en línea</p>
           <h1>Tu corte, a tu hora.</h1>
           <p className="muted">Elige barbero, día y horario. Sin llamadas ni esperas.</p>
+          <div className="hero-cta">
+            <a href="#reservar" className="btn">Reservar ahora</a>
+            <span className="hero-note">Gratis · Confirmación del barbero</span>
+          </div>
+        </section>
+
+        <section className="features reveal" aria-label="Ventajas">
+          {[
+            ['⚡', 'Rápido', 'Reserva en menos de un minuto desde tu celular.'],
+            ['🕒', 'Horarios reales', 'Ves solo turnos libres, actualizados al instante.'],
+            ['🔔', 'Avisos claros', 'Te confirmamos cuando el barbero acepta tu cita.'],
+          ].map(([icon, title, text]) => (
+            <article key={title} className="feature">
+              <span className="feature-icon" aria-hidden>{icon}</span>
+              <strong>{title}</strong>
+              <p className="muted">{text}</p>
+            </article>
+          ))}
+        </section>
+
+        <section className="how reveal" aria-label="Cómo funciona">
+          <h2 className="section-title">Así de simple</h2>
+          <ol>
+            <li><b>1</b> Elige barbero, día y hora</li>
+            <li><b>2</b> Deja tu nombre y celular</li>
+            <li><b>3</b> Recibe la confirmación</li>
+          </ol>
         </section>
 
         <Notice value={msg} onClose={() => setMsg(null)} />
 
-        <div className="layout">
+        <div className="layout" id="reservar">
           <div className="col">
         <section className="card">
           <h2><span className="step">1</span> Barbero</h2>
@@ -180,7 +207,7 @@ export default function Home() {
           </aside>
         </div>
       </main>
-      <footer className="foot muted">© CitaBarber</footer>
+      <footer className="foot muted">© {new Date().getFullYear()} CitaBarber · Agenda tu corte en segundos</footer>
     </>
   );
 }
