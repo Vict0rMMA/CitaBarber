@@ -56,7 +56,7 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
       mine.map((b) =>
         api<{ status: string; confirmed: boolean; reason: string | null; by: string | null }>(`/api/appointments/${b.id}/status?token=${b.token}`)
           .then((s) => (s.status === 'booked' ? { ...b, confirmed: s.confirmed } : s.status === 'cancelled' && s.by === 'barber' ? { ...b, cancelled: true, reason: s.reason ?? '' } : null))
-          .catch(() => b),
+          .catch((e: Error & { status?: number }) => (e.status === 404 ? null : b)),
       ),
     ).then((list) => saveBookings(list.filter(Boolean) as Booked[]));
     if (initialBarbers.length === 0) {
