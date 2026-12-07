@@ -1,6 +1,6 @@
 import { appointments, barbers } from './firebase';
 import { dayRange, fmtHM, localDate, toMinutes, weekdayOf } from './time';
-import type { AvailabilityDay, Slot } from './types';
+import type { AvailabilityDay, DayOverride, Slot } from './types';
 
 /** Turnos del día para un barbero. null si el barbero no existe o está inactivo. */
 export async function getDaySlots(barberId: string, date: string, withClients = false): Promise<Slot[] | null> {
@@ -18,9 +18,12 @@ export async function getDaySlots(barberId: string, date: string, withClients = 
   if (!b || !b.active) return null;
 
   const step: number = b.slotMinutes;
-  const ranges = ((b.availability ?? []) as AvailabilityDay[])
-    .filter((d) => d.weekday === weekdayOf(date))
-    .sort((x, y) => x.start.localeCompare(y.start));
+  const override = ((b.overrides ?? []) as DayOverride[]).find((o) => o.date === date);
+  const ranges: { start: string; end: string }[] = override
+    ? override.off || !override.start || !override.end ? [] : [{ start: override.start, end: override.end }]
+    : ((b.availability ?? []) as AvailabilityDay[])
+        .filter((d) => d.weekday === weekdayOf(date))
+        .sort((x, y) => x.start.localeCompare(y.start));
   const now = Date.now();
   const booked = new Map(appts.docs.map((d) => [d.get('startsAt').toMillis() as number, d]));
   const slots: Slot[] = [];

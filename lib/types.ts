@@ -10,3 +10,6 @@ export type Slot = {
 export type Barber = { id: string; name: string };
 
 export type AvailabilityDay = { weekday: number; start: string; end: string };
+
+/** Excepción para una fecha concreta: día libre (off) u horario especial (start/end). */
+export type DayOverride = { date: string; off?: boolean; start?: string; end?: string };

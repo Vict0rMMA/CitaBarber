@@ -8,7 +8,7 @@ import { Notice, type NoticeData } from '@/components/Notice';
 import { SwipeRow } from '@/components/SwipeRow';
 import { api } from '@/lib/api';
 import { fmt12, todayBogota } from '@/lib/time';
-import type { AvailabilityDay, Slot } from '@/lib/types';
+import type { AvailabilityDay, DayOverride, Slot } from '@/lib/types';
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 type Agenda = { name: string; slots: Slot[] };
@@ -178,7 +178,10 @@ export default function BarberPanel() {
             </section>
           </>
         ) : (
-          <ScheduleEditor onSaved={() => { setTab('agenda'); load(); }} />
+          <>
+            <ScheduleEditor onSaved={() => { setTab('agenda'); load(); }} />
+            <DaysOff onChanged={load} />
+          </>
         )}
       </main>
     </Shell>
@@ -284,6 +287,94 @@ function ScheduleEditor({ onSaved }: { onSaved: () => void }) {
       ))}
       {error && <p className="alert err" role="alert">{error}</p>}
       <button className="btn" onClick={save}>Guardar horario</button>
+    </section>
+  );
+}
+
+const prettyDate = (d: string) => {
+  const t = new Date(`${d}T12:00:00Z`).toLocaleDateString('es-CO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+/** Días libres (vacaciones, diligencias) y horarios especiales para una fecha concreta. */
+function DaysOff({ onChanged }: { onChanged: () => void }) {
+  const [list, setList] = useState<DayOverride[] | null>(null);
+  const [date, setDate] = useState(todayBogota);
+  const [kind, setKind] = useState<'off' | 'special'>('off');
+  const [start, setStart] = useState('14:00');
+  const [end, setEnd] = useState('18:00');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const reload = useCallback(
+    () => api<{ overrides: DayOverride[] }>('/api/barber/overrides').then((r) => setList(r.overrides)).catch((e) => setMsg({ ok: false, text: e.message })),
+    [],
+  );
+  useEffect(() => { reload(); }, [reload]);
+
+  async function save(cancelBookings = false): Promise<void> {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await api('/api/barber/overrides', {
+        method: 'PUT',
+        body: JSON.stringify({ date, off: kind === 'off', start, end, cancelBookings, reason: 'El barbero no atenderá ese día' }),
+      });
+      setMsg({ ok: true, text: kind === 'off' ? `Listo: ${prettyDate(date)} queda libre y ya nadie puede reservar.` : `Listo: ${prettyDate(date)} atiendes de ${fmt12(start)} a ${fmt12(end)}.` });
+      await reload();
+      onChanged();
+    } catch (e) {
+      const err = e as Error & { status?: number };
+      if (err.status === 409 && window.confirm(`${err.message} ¿Las cancelo y les aviso a los clientes?`)) return save(true).finally(() => setBusy(false));
+      setMsg({ ok: false, text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(d: string) {
+    try {
+      await api('/api/barber/overrides', { method: 'DELETE', body: JSON.stringify({ date: d }) });
+      await reload();
+      onChanged();
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    }
+  }
+
+  return (
+    <section className="card" aria-labelledby="t-off">
+      <h3 id="t-off">Días libres y horarios especiales</h3>
+      <p className="muted">Elige una fecha: puedes dejarla libre (vacaciones, diligencia) o atender en otro horario solo ese día.</p>
+      <DayPicker value={date} onChange={setDate} />
+      <div className="chips" role="group" aria-label="Qué pasa ese día">
+        <button className={`chip ${kind === 'off' ? 'active' : ''}`} aria-pressed={kind === 'off'} onClick={() => setKind('off')}>No trabajo ese día</button>
+        <button className={`chip ${kind === 'special' ? 'active' : ''}`} aria-pressed={kind === 'special'} onClick={() => setKind('special')}>Otro horario</button>
+      </div>
+      {kind === 'special' && (
+        <div className="row" style={{ border: 0, padding: 0 }}>
+          <label className="field grow">Desde<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+          <label className="field grow">Hasta<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+        </div>
+      )}
+      {msg && <p className={`alert ${msg.ok ? '' : 'err'}`} role={msg.ok ? 'status' : 'alert'} style={msg.ok ? { borderColor: 'var(--ok)', color: 'var(--ok)', background: 'var(--ok-bg)' } : undefined}>{msg.text}</p>}
+      <button className="btn" disabled={busy} onClick={() => save()}>{busy ? 'Guardando…' : 'Guardar para esta fecha'}</button>
+
+      {list && list.length > 0 && (
+        <div>
+          <h3 style={{ fontSize: '1rem', marginTop: 6 }}>Fechas con cambios</h3>
+          {list.map((o) => (
+            <div key={o.date} className="row">
+              <div className="grow">
+                <strong>{prettyDate(o.date)}</strong>
+                <br />
+                <span className="muted">{o.off ? 'Día libre' : `Atiendes ${fmt12(o.start!)} – ${fmt12(o.end!)}`}</span>
+              </div>
+              <button className="btn ghost" onClick={() => remove(o.date)}>Quitar</button>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

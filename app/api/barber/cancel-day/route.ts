@@ -1,4 +1,5 @@
 import { cancelDay } from '@/lib/actions';
+import { setOverride } from '@/lib/overrides';
 import { fail, handle, json, readJson } from '@/lib/http';
 import { getSession } from '@/lib/session';
 import { cleanText, isDate } from '@/lib/validate';
@@ -13,5 +14,6 @@ export const POST = (req: Request) =>
     if (!isDate(body?.date)) return fail('Fecha inválida');
     if (!reason) return fail('Escribe el motivo (3 a 200 caracteres)');
     const cancelled = await cancelDay(session.barberId, body.date as string, reason);
+    await setOverride(session.barberId, { date: body.date as string, off: true });
     return json({ cancelled });
   });
