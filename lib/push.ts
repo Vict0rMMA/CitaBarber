@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { barbers } from './firebase';
 
 type Sub = { endpoint: string; keys: { p256dh: string; auth: string } };
