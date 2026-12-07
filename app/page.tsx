@@ -24,6 +24,7 @@ const store = {
 export default function Home() {
   const [client, setClient] = useState<Client>({ name: '', phone: '' });
   const [barbers, setBarbers] = useState<Barber[]>([]);
+  const [loadedBarbers, setLoadedBarbers] = useState(false);
   const [barberId, setBarberId] = useState('');
   const [date, setDate] = useState(todayBogota);
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -49,7 +50,8 @@ export default function Home() {
     ).then((list) => saveBookings(list.filter(Boolean) as Booking[]));
     api<Barber[]>('/api/barbers')
       .then((b) => { setBarbers(b); if (b[0]) setBarberId(b[0].id); })
-      .catch((e) => setMsg({ ok: false, text: e.message }));
+      .catch((e) => setMsg({ ok: false, text: e.message }))
+      .finally(() => setLoadedBarbers(true));
   }, []);
 
   const loadSlots = useCallback(async () => {
@@ -122,7 +124,7 @@ export default function Home() {
           <div className="col">
         <section className="card">
           <h2><span className="step">1</span> Barbero</h2>
-          {barbers.length === 0 ? <p className="muted">Cargando…</p> : (
+          {!loadedBarbers ? <p className="muted">Cargando…</p> : barbers.length === 0 ? <p className="muted">Por ahora no hay barberos disponibles. Vuelve a intentar en un rato.</p> : (
             <div className="chips">
               {barbers.map((b) => (
                 <button key={b.id} className={`chip ${b.id === barberId ? 'active' : ''}`} onClick={() => setBarberId(b.id)}>

@@ -13,7 +13,10 @@
   --font: Arial, Helvetica, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+body { overflow-x: hidden; }
+.wrap, .layout, .col { grid-template-columns: minmax(0, 1fr); }
+.wrap > *, .layout > *, .col > * { min-width: 0; }
 body { background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
 button, input, select { font: inherit; color: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
