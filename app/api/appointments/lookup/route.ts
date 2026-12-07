@@ -14,22 +14,21 @@ export const POST = (req: Request) =>
     const body = await readJson(req);
     const phone = normalizePhone(body?.phone);
     if (!phone) return fail('Escribe tu celular con 10 dígitos, empezando por 3. Ejemplo: 3001234567.');
-    const snap = await appointments()
-      .where('clientPhone', '==', phone)
-      .where('status', '==', 'booked')
-      .where('startsAt', '>=', Timestamp.now())
-      .orderBy('startsAt')
-      .limit(10)
-      .get();
+    const mine = (status: 'booked' | 'cancelled', from: Date) =>
+      appointments().where('clientPhone', '==', phone).where('status', '==', status).where('startsAt', '>=', Timestamp.fromDate(from)).orderBy('startsAt').limit(10).get();
+    const [booked, cancelled] = await Promise.all([mine('booked', new Date()), mine('cancelled', new Date(Date.now() - 6 * 3_600_000))]);
+    const docs = [...booked.docs, ...cancelled.docs.filter((d) => d.get('cancelledBy') === 'barber')];
     const names = new Map<string, string>();
     await Promise.all(
-      [...new Set(snap.docs.map((d) => d.get('barberId') as string))].map(async (id) => names.set(id, ((await barbers().doc(id).get()).get('name') as string) ?? 'Barbero')),
+      [...new Set(docs.map((d) => d.get('barberId') as string))].map(async (id) => names.set(id, ((await barbers().doc(id).get()).get('name') as string) ?? 'Barbero')),
     );
     return json({
-      citas: snap.docs.map((d) => ({
+      citas: docs.map((d) => ({
         startsAt: (d.get('startsAt') as Timestamp).toDate().toISOString(),
         confirmed: d.get('confirmed') === true,
+        cancelled: d.get('status') === 'cancelled',
+        reason: d.get('status') === 'cancelled' ? (d.get('cancelReason') as string) ?? '' : '',
         barberName: names.get(d.get('barberId') as string) ?? 'Barbero',
-      })),
+      })).sort((x, y) => x.startsAt.localeCompare(y.startsAt)),
     });
   });

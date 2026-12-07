@@ -15,5 +15,5 @@ export const GET = (req: Request, { params }: Ctx) =>
     if (!isId(id)) return fail('Cita no encontrada', 404);
     const a = (await appointments().doc(id).get()).data();
     if (!a || !safeTokenEqual(token, a.cancelToken)) return fail('Cita no encontrada', 404);
-    return json({ status: a.status, confirmed: a.confirmed === true });
+    return json({ status: a.status, confirmed: a.confirmed === true, reason: a.cancelReason ?? null, by: a.cancelledBy ?? null });
   });

@@ -349,6 +349,7 @@ label.field { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 700; col
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .check-ring path { stroke-dashoffset: 0; }
+  .lk-check { stroke-dashoffset: 0; }
 }
 
 /* ===== reserva: más limpia y cómoda en celular (iPhone y Android) ===== */
@@ -460,3 +461,25 @@ body::after { position: absolute; top: 0; left: 0; background: repeating-linear-
 .notice-body p { color: var(--text); opacity: .85; }
 .notice-x { width: 44px; height: 44px; margin: -8px -8px -8px 0; display: grid; place-items: center; font-size: 1.8rem; border-radius: 50%; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-16px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.badge.bad { color: var(--bad); border-color: var(--bad); }
+.lk-card.bad { background: var(--bad-bg); border-color: var(--bad); }
+.lk-card.bad .lk-ico { background: var(--bad); color: #fff; animation: pop .45s var(--ease) .1s both; }
+.notify { border-color: color-mix(in srgb, var(--brass) 50%, transparent); }
+.wa { background: #25d366; color: #06210f; box-shadow: none; }
+
+/* tarjetas de estado más cuidadas */
+.lk-card { position: relative; overflow: hidden; padding: 18px 16px; gap: 16px; box-shadow: var(--sh); }
+.lk-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: currentColor; opacity: .9; }
+.lk-card.ok { color: var(--ok); background: linear-gradient(135deg, color-mix(in srgb, var(--ok) 16%, var(--surface)), var(--surface) 70%); }
+.lk-card.wait { color: var(--brass); background: linear-gradient(135deg, color-mix(in srgb, var(--brass) 14%, var(--surface)), var(--surface) 70%); }
+.lk-card.bad { color: var(--bad); background: linear-gradient(135deg, color-mix(in srgb, var(--bad) 16%, var(--surface)), var(--surface) 70%); }
+.lk-card strong { color: var(--text); font-size: 1.15rem; letter-spacing: -.01em; }
+.lk-card .muted { color: var(--muted); margin-top: 2px; }
+.lk-card p { color: var(--text); }
+.lk-ico { width: 60px; height: 60px; }
+.lk-when { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 2px; }
+.lk-when b { font-size: 1.5rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.lk-when span { font-size: .95rem; color: var(--muted); }
+.lk-card.ok .lk-ico { box-shadow: 0 10px 22px -10px var(--ok); }
+.lk-card.bad .lk-ico { box-shadow: 0 10px 22px -10px var(--bad); }

@@ -13,6 +13,16 @@ import type { AvailabilityDay, DayOverride, Slot } from '@/lib/types';
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 type Agenda = { name: string; slots: Slot[] };
+type Aviso = { key: string; name: string; phone: string; startsAt: string; reason: string; who?: string };
+
+const greetOf = (a: { clientName: string; bookedBy?: string }) => a.bookedBy ?? a.clientName;
+const wa = (phone: string, text: string) => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+const cancelText = (barber: string, v: Aviso) =>
+  `Hola ${v.name}, soy ${barber}. Tuve que cancelar ${v.who ? `la cita de ${v.who}` : 'tu cita'} del ${fmtLong(v.startsAt)}. Motivo: ${v.reason}. Disculpa el inconveniente 🙏 Puedes pedir otro turno cuando quieras en ${typeof window !== 'undefined' ? window.location.origin : ''}`;
+const avisoOf = (a: NonNullable<Slot['appointment']>, startsAt: string, reason: string): Aviso => {
+  const name = greetOf(a);
+  return { key: a.id, name, phone: a.clientPhone, startsAt, reason, who: a.clientName !== name ? a.clientName : undefined };
+};
 
 export default function BarberPanel() {
   const [auth, setAuth] = useState<boolean | null>(null);
@@ -22,6 +32,15 @@ export default function BarberPanel() {
   const [notice, setNotice] = useState<NoticeData>(null);
   const [asking, setAsking] = useState<string | null>(null); // cita a la que se le pide el motivo (gesto de cancelar)
   const setError = (text: string) => setNotice(text ? { ok: false, text } : null);
+  // Clientes a quienes hay que avisar por WhatsApp de una cancelación (se guarda aunque recargues)
+  const [avisos, setAvisos] = useState<Aviso[]>([]);
+  useEffect(() => { try { setAvisos(JSON.parse(localStorage.getItem('avisos') ?? '[]')); } catch { /* vacío */ } }, []);
+  const addAvisos = (list: Aviso[]) => setAvisos((cur) => {
+    const next = [...cur.filter((c) => !list.some((l) => l.key === c.key)), ...list];
+    localStorage.setItem('avisos', JSON.stringify(next));
+    return next;
+  });
+  const dropAviso = (key: string) => setAvisos((cur) => { const next = cur.filter((c) => c.key !== key); localStorage.setItem('avisos', JSON.stringify(next)); return next; });
 
   const load = useCallback(async () => {
     try {
@@ -42,10 +61,12 @@ export default function BarberPanel() {
   useLive(load, 8_000);
 
   async function cancel(id: string, reason: string) {
+    const hit = agenda?.slots.find((x) => x.appointment?.id === id);
     try {
       await api(`/api/appointments/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) });
       setAsking(null);
-      setNotice({ ok: true, title: 'Cita cancelada', text: 'Avisamos al cliente y el turno quedó libre.' });
+      if (hit?.appointment) addAvisos([avisoOf(hit.appointment, hit.startsAt, reason)]);
+      setNotice({ ok: true, title: 'Cita cancelada', text: 'El turno quedó libre. Avísale al cliente por WhatsApp con el botón de abajo.' });
       load();
     } catch (e) {
       setError((e as Error).message);
@@ -63,12 +84,14 @@ export default function BarberPanel() {
   }
 
   async function cancelDay(reason: string) {
+    const list = (agenda?.slots ?? []).filter((x) => x.appointment && new Date(x.startsAt).getTime() > Date.now()).map((x) => avisoOf(x.appointment!, x.startsAt, reason));
     try {
       const r = await api<{ cancelled: number }>('/api/barber/cancel-day', { method: 'POST', body: JSON.stringify({ date, reason }) });
+      if (r.cancelled) addAvisos(list);
       setNotice({
         ok: true,
         title: 'Día cancelado',
-        text: r.cancelled ? `Cancelamos ${r.cancelled} cita(s) y avisamos a los clientes.` : 'No había citas para cancelar ese día.',
+        text: r.cancelled ? `Cancelamos ${r.cancelled} cita(s). Avísale a cada cliente por WhatsApp con los botones de abajo.` : 'No había citas para cancelar ese día.',
       });
       load();
     } catch (e) {
@@ -104,6 +127,26 @@ export default function BarberPanel() {
         </div>
 
         <Notice value={notice} onClose={() => setNotice(null)} />
+
+        {avisos.length > 0 && (
+          <section className="card notify" aria-labelledby="t-av">
+            <h3 id="t-av">Avísales por WhatsApp ({avisos.length})</h3>
+            <p className="muted">Estas citas se cancelaron. Toca el botón: se abre WhatsApp con el mensaje ya escrito; solo le das enviar.</p>
+            {avisos.map((v) => (
+              <div key={v.key} className="row">
+                <div className="grow">
+                  <strong>{v.name}</strong>
+                  <br />
+                  <span className="muted">{fmtLong(v.startsAt)}</span>
+                </div>
+                <div className="actions">
+                  <a className="btn wa" target="_blank" rel="noreferrer" href={wa(v.phone, cancelText(agenda?.name ?? 'el barbero', v))}>Escribir por WhatsApp</a>
+                  <button className="btn ghost" onClick={() => dropAviso(v.key)}>Ya le avisé</button>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
 
         {tab === 'agenda' ? (
           <>
@@ -154,7 +197,7 @@ export default function BarberPanel() {
                                   <div className="actions">
                                     {!a.confirmed && <button className="btn ok" onClick={() => confirm(a.id)}>Aceptar</button>}
                                     {a.confirmed && (
-                                      <a className="btn ghost" target="_blank" rel="noreferrer" href={`https://wa.me/${a.clientPhone}?text=${encodeURIComponent(`Hola ${a.clientName}, tu cita del ${fmtLong(s.startsAt)} quedó confirmada ✅ Te espero.`)}`}>Avisar por WhatsApp</a>
+                                      <a className="btn ghost" target="_blank" rel="noreferrer" href={`https://wa.me/${a.clientPhone}?text=${encodeURIComponent(`Hola ${greetOf(a)}, ${a.bookedBy && a.bookedBy !== a.clientName ? `la cita de ${a.clientName}` : 'tu cita'} del ${fmtLong(s.startsAt)} quedó confirmada ✅ Te espero.`)}`}>Avisar por WhatsApp</a>
                                     )}
                                     {asking === a.id ? null : <button className="btn ghost danger" onClick={() => setAsking(a.id)}>Cancelar</button>}
                                   </div>
@@ -183,7 +226,7 @@ export default function BarberPanel() {
           </>
         ) : (
           <>
-            <DaysOff onChanged={load} />
+            <DaysOff onChanged={load} onCancelled={addAvisos} />
             <ScheduleEditor onSaved={() => { setTab('agenda'); load(); }} />
           </>
         )}
@@ -301,7 +344,7 @@ const prettyDate = (d: string) => {
 };
 
 /** Días libres (vacaciones, diligencias) y horarios especiales para una fecha concreta. */
-function DaysOff({ onChanged }: { onChanged: () => void }) {
+function DaysOff({ onChanged, onCancelled }: { onChanged: () => void; onCancelled: (l: Aviso[]) => void }) {
   const [list, setList] = useState<DayOverride[] | null>(null);
   const [date, setDate] = useState(todayBogota);
   const [kind, setKind] = useState<'off' | 'special'>('off');
@@ -319,6 +362,13 @@ function DaysOff({ onChanged }: { onChanged: () => void }) {
   async function save(cancelBookings = false, force?: string): Promise<void> {
     const d = force ?? date;
     const isOff = force ? true : kind === 'off';
+    let before: Aviso[] = [];
+    if (cancelBookings) {
+      try {
+        const ag = await api<Agenda>(`/api/barber/agenda?date=${d}`);
+        before = ag.slots.filter((x) => x.appointment).map((x) => avisoOf(x.appointment!, x.startsAt, 'No voy a poder atender ese día'));
+      } catch { /* sin lista */ }
+    }
     setBusy(true);
     setMsg(null);
     try {
@@ -327,6 +377,7 @@ function DaysOff({ onChanged }: { onChanged: () => void }) {
         body: JSON.stringify({ date: d, off: isOff, start, end, cancelBookings, reason: 'El barbero no atenderá ese día' }),
       });
       setMsg({ ok: true, text: isOff ? `Listo: ${prettyDate(d)} queda libre y ya nadie puede reservar.` : `Listo: ${prettyDate(d)} atiendes de ${fmt12(start)} a ${fmt12(end)}.` });
+      if (before.length) onCancelled(before);
       await reload();
       onChanged();
     } catch (e) {

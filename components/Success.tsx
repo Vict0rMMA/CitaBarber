@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { downloadIcs } from '@/lib/calendar';
 import { fmtLong } from '@/lib/time';
 
-export type Booked = { id: string; token: string; startsAt: string; minutes: number; person: string; barberName: string; confirmed?: boolean };
+export type Booked = { id: string; token: string; startsAt: string; minutes: number; person: string; barberName: string; confirmed?: boolean; cancelled?: boolean; reason?: string };
 
 /** Pantalla de éxito al reservar: check animado, resumen y botón para agregar al calendario. */
 export function Success({ bookings, onClose }: { bookings: Booked[]; onClose: () => void }) {

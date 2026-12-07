@@ -47,8 +47,8 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
     // trae el estado actual (pendiente / confirmada / cancelada por el barbero)
     Promise.all(
       mine.map((b) =>
-        api<{ status: string; confirmed: boolean }>(`/api/appointments/${b.id}/status?token=${b.token}`)
-          .then((s) => (s.status === 'booked' ? { ...b, confirmed: s.confirmed } : null))
+        api<{ status: string; confirmed: boolean; reason: string | null; by: string | null }>(`/api/appointments/${b.id}/status?token=${b.token}`)
+          .then((s) => (s.status === 'booked' ? { ...b, confirmed: s.confirmed } : s.status === 'cancelled' && s.by === 'barber' ? { ...b, cancelled: true, reason: s.reason ?? '' } : null))
           .catch(() => b),
       ),
     ).then((list) => saveBookings(list.filter(Boolean) as Booked[]));
@@ -79,19 +79,23 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
     if (!mine.length) return;
     const list = await Promise.all(
       mine.map((b) =>
-        api<{ status: string; confirmed: boolean }>(`/api/appointments/${b.id}/status?token=${b.token}`)
-          .then((x) => (x.status === 'booked' ? { ...b, confirmed: x.confirmed } : null))
-          .catch(() => b),
+        b.cancelled
+          ? Promise.resolve(b)
+          : api<{ status: string; confirmed: boolean; reason: string | null; by: string | null }>(`/api/appointments/${b.id}/status?token=${b.token}`)
+              .then((x) => (x.status === 'booked' ? { ...b, confirmed: x.confirmed } : x.status === 'cancelled' && x.by === 'barber' ? { ...b, cancelled: true, reason: x.reason ?? '' } : null))
+              .catch(() => b),
       ),
     );
     const next = list.filter(Boolean) as Booked[];
+    const justCancelled = next.find((n) => n.cancelled && !mine.find((m) => m.id === n.id)?.cancelled);
+    if (justCancelled) setMsg({ ok: false, title: 'Tu cita fue cancelada', text: `${justCancelled.barberName} canceló tu cita del ${fmtLong(justCancelled.startsAt)}.${justCancelled.reason ? ` Motivo: ${justCancelled.reason}.` : ''} Puedes pedir otro turno.` });
     if (JSON.stringify(next) !== JSON.stringify(mine)) saveBookings(next);
   }, []);
   useLive(refreshStatus, 15_000);
 
   // Consultar con el celular (por si cerró la app, cambió de navegador o borró los datos)
   const [lookPhone, setLookPhone] = useState('');
-  const [found, setFound] = useState<{ startsAt: string; confirmed: boolean; barberName: string }[] | null>(null);
+  const [found, setFound] = useState<{ startsAt: string; confirmed: boolean; cancelled?: boolean; reason?: string; barberName: string }[] | null>(null);
   const [looking, setLooking] = useState(false);
   const [lookKey, setLookKey] = useState(0);
   const lkRef = useRef<HTMLDivElement>(null);
@@ -100,7 +104,7 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
     if (!phone) return setMsg({ ok: false, title: 'Revisa tu celular', text: 'Escríbelo con 10 dígitos, empezando por 3. Ejemplo: 3001234567.' });
     setLooking(true);
     try {
-      setFound((await api<{ citas: { startsAt: string; confirmed: boolean; barberName: string }[] }>('/api/appointments/lookup', { method: 'POST', body: JSON.stringify({ phone }) })).citas);
+      setFound((await api<{ citas: { startsAt: string; confirmed: boolean; cancelled?: boolean; reason?: string; barberName: string }[] }>('/api/appointments/lookup', { method: 'POST', body: JSON.stringify({ phone }) })).citas);
       setLookKey((k) => k + 1);
       setTimeout(() => lkRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
     }
@@ -259,14 +263,28 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                 {bookings.map((b) => (
                   <div key={b.id} className="row">
                     <div className="grow">
-                      <strong>{fmtLong(b.startsAt)}</strong>
+                      <strong style={b.cancelled ? { textDecoration: 'line-through', opacity: .7 } : undefined}>{fmtLong(b.startsAt)}</strong>
                       <p className="muted">{b.barberName}{b.person && bookings.some((x) => x !== b && Math.abs(new Date(x.startsAt).getTime() - new Date(b.startsAt).getTime()) <= 60 * 60_000 && x.person !== b.person) ? ` · para ${b.person}` : ''}</p>
-                      <span className={`badge ${b.confirmed ? 'ok' : 'wait'}`}>{b.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span>
+                      {b.cancelled ? (
+                        <>
+                          <span className="badge bad">Cancelada por el barbero</span>
+                          {b.reason && <p className="muted" style={{ marginTop: 6 }}>Motivo: {b.reason}</p>}
+                        </>
+                      ) : (
+                        <span className={`badge ${b.confirmed ? 'ok' : 'wait'}`}>{b.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span>
+                      )}
                     </div>
-                    <CancelForm onConfirm={(r) => cancel(b, r)} />
+                    {b.cancelled ? (
+                      <div className="actions">
+                        <button className="btn" onClick={() => go('reservar')}>Pedir otro turno</button>
+                        <button className="btn ghost" onClick={() => saveBookings(bookings.filter((x) => x.id !== b.id))}>Quitar</button>
+                      </div>
+                    ) : (
+                      <CancelForm onConfirm={(r) => cancel(b, r)} />
+                    )}
                   </div>
                 ))}
-                {bookings.some((b) => !b.confirmed) && <p className="hint">Esta página se actualiza sola: cuando el barbero confirme, aquí aparece “Confirmada”.</p>}
+                {bookings.some((b) => !b.confirmed && !b.cancelled) && <p className="hint">Esta página se actualiza sola: cuando el barbero confirme, aquí aparece “Confirmada”.</p>}
                 <div className="lookup">
                   <p className="muted">{bookings.length > 0 ? '¿Pediste desde otro celular o navegador?' : 'Escribe tu celular y mira si ya te confirmaron.'}</p>
                   <div className="lookup-row">
@@ -282,18 +300,21 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                         </div>
                       ) : (
                         found.map((c) => (
-                          <div key={`${lookKey}${c.startsAt}`} className={`lk-card ${c.confirmed ? 'ok' : 'wait'}`}>
+                          <div key={`${lookKey}${c.startsAt}`} className={`lk-card ${c.cancelled ? 'bad' : c.confirmed ? 'ok' : 'wait'}`}>
                             <span className="lk-ico">
-                              {c.confirmed ? (
+                              {c.cancelled ? (
+                                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path className="lk-check" d="M6 6l12 12M18 6 6 18" /></svg>
+                              ) : c.confirmed ? (
                                 <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path className="lk-check" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                               ) : (
                                 <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path className="lk-hand" d="M12 12V7" /></svg>
                               )}
                             </span>
                             <div>
-                              <strong>{c.confirmed ? '¡Cita confirmada!' : 'Esperando confirmación'}</strong>
-                              <p>{fmtLong(c.startsAt)}</p>
-                              <p className="muted">{c.confirmed ? `${c.barberName} ya la aceptó. ¡Te esperamos!` : `${c.barberName} aún no la confirma. Esta página se actualiza sola.`}</p>
+                              <strong>{c.cancelled ? 'Cita cancelada' : c.confirmed ? '¡Cita confirmada!' : 'Esperando confirmación'}</strong>
+                              <p className="lk-when"><b>{fmtLong(c.startsAt).split(' · ')[1]}</b><span>{fmtLong(c.startsAt).split(' · ')[0]}</span></p>
+                              <p className="muted">{c.cancelled ? `${c.barberName} tuvo que cancelarla${c.reason ? `: ${c.reason}` : ''}. Pide otro turno cuando quieras.` : c.confirmed ? `${c.barberName} ya la aceptó. ¡Te esperamos!` : `${c.barberName} aún no la confirma. Esta página se actualiza sola.`}</p>
+                              {c.cancelled && <button className="btn" style={{ marginTop: 8, minHeight: 40 }} onClick={() => go('reservar')}>Pedir otro turno</button>}
                             </div>
                           </div>
                         ))
