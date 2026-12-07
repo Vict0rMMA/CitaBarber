@@ -222,7 +222,8 @@ export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) 
                   <button className={`chip ${mode === 'other' ? 'active' : ''}`} aria-pressed={mode === 'other'} onClick={() => setMode('other')}>Solo otra persona</button>
                 </div>
                 {mode === 'both' && <p className="muted">Se reservan dos turnos seguidos. Solo puedes elegir horas que tengan el siguiente turno libre.</p>}
-                {mode !== 'me' && <p className="muted">Solo se permite una reserva por celular al día.</p>}
+                {mode === 'other' && <p className="muted">Pides el turno para otra persona: puedes hacerlo aunque ya tengas tu propia cita ese día.</p>}
+                {mode === 'both' && <p className="muted">Cuenta como tu cita del día; solo puedes tener una para ti por día.</p>}
                 <SlotGrid slots={slots} loading={loading} selected={picked?.time} onPick={setPicked} unavailable={mode === 'both' ? lacksPair : undefined} />
               </section>
             </div>

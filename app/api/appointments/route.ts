@@ -14,7 +14,7 @@ const MAX_DAYS_AHEAD = 30;
 
 /**
  * Reserva para el cliente (mode 'me'), para él y otra persona con 2 turnos seguidos (mode 'both')
- * o solo para otra persona, por ejemplo su hijo (mode 'other'). Cada celular puede tener UNA reserva por día.
+ * o solo para otra persona, por ejemplo su hijo (mode 'other'). Cada celular puede tener UNA cita propia por día; para otra persona no hay límite diario (sí el máximo de citas activas).
  */
 export const POST = (req: Request) =>
   handle(async () => {
@@ -45,15 +45,18 @@ export const POST = (req: Request) =>
     if (picked.some((s) => s?.status !== 'free')) return fail('Ese horario ya no está disponible', 409);
 
     const [dayFrom, dayTo] = dayRange(date);
-    const sameDay = await appointments()
-      .where('clientPhone', '==', phone)
-      .where('status', '==', 'booked')
-      .where('startsAt', '>=', Timestamp.fromDate(dayFrom))
-      .where('startsAt', '<', Timestamp.fromDate(dayTo))
-      .count()
-      .get();
-    if (sameDay.data().count > 0) {
-      return fail('Ya tienes una cita ese día. Solo se permite una por día; si necesitas turno para otra persona, cancela esa cita y vuelve a reservar con “Yo y otra persona”.', 409);
+    // Una cita propia por día. Pedir turno para otra persona ("Solo otra persona") siempre se permite.
+    if (mode !== 'other') {
+      const sameDay = await appointments()
+        .where('clientPhone', '==', phone)
+        .where('status', '==', 'booked')
+        .where('startsAt', '>=', Timestamp.fromDate(dayFrom))
+        .where('startsAt', '<', Timestamp.fromDate(dayTo))
+        .get();
+      const own = sameDay.docs.filter((d) => !d.get('bookedBy') || d.get('bookedBy') === d.get('clientName')).length;
+      if (own > 0) {
+        return fail('Ya tienes una cita ese día. Para ti solo se permite una por día. Si quieres pedir turno para otra persona, elige “Solo otra persona”.', 409);
+      }
     }
 
     const active = await appointments()
