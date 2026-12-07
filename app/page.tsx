@@ -37,7 +37,8 @@ export default function Home() {
   const saveBookings = (list: Booking[]) => { setBookings(list); store.set('citas', list); };
 
   useEffect(() => {
-    setClient(store.get<Client>('cliente', { name: '', phone: '' }));
+    const saved = store.get<Client>('cliente', { name: '', phone: '' });
+    setClient({ ...saved, phone: saved.phone.replace(/^57(?=3\d{9}$)/, '') });
     const mine = store.get<Booking[]>('citas', []).filter((b) => new Date(b.startsAt).getTime() > Date.now());
     setBookings(mine);
     // trae el estado actual (pendiente / confirmada / cancelada por el barbero)
@@ -81,7 +82,7 @@ export default function Home() {
         method: 'POST',
         body: JSON.stringify({ name, phone, barberId, date, time: picked.time }),
       });
-      store.set('cliente', { name, phone });
+      store.set('cliente', { name, phone: phone.slice(2) }); // se guarda sin el 57
       saveBookings([...bookings, b]);
       setMsg({ ok: true, text: `Cita solicitada con ${b.barberName} para ${fmtDateTime(b.startsAt)}. Queda pendiente hasta que el barbero la acepte.` });
     } catch (e) {
@@ -151,7 +152,7 @@ export default function Home() {
           <section className="card">
             <h2><span className="step">4</span> Tus datos</h2>
             <input placeholder="Nombre" value={client.name} onChange={(e) => setClient({ ...client, name: e.target.value })} autoComplete="name" />
-            <input placeholder="Celular" value={client.phone} onChange={(e) => setClient({ ...client, phone: e.target.value })} inputMode="tel" autoComplete="tel" />
+            <input placeholder="Celular (10 dígitos)" value={client.phone} onChange={(e) => setClient({ ...client, phone: e.target.value })} inputMode="tel" autoComplete="tel" />
             <button className="btn block" disabled={busy} onClick={book}>
               {busy ? 'Agendando…' : `Reservar ${fmt12(picked.time)}`}
             </button>
