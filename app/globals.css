@@ -485,3 +485,20 @@ body::after { position: absolute; top: 0; left: 0; background: repeating-linear-
 .lk-card.bad .lk-ico { box-shadow: 0 10px 22px -10px var(--bad); }
 
 @keyframes drawin { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+
+/* aviso de WhatsApp tras cancelar: panel fijo en la pantalla, sin tener que subir */
+.sheet { position: fixed; z-index: 85; left: 0; right: 0; bottom: 0; max-height: 72dvh; overflow: auto; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); background: var(--surface); border: 1px solid var(--line-strong); border-bottom: 0; border-radius: 26px 26px 0 0; box-shadow: 0 -18px 50px -14px #000c; animation: sheet-in .35s var(--ease) both; display: grid; gap: 14px; }
+.sheet-head { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; }
+.sheet-head h3 { font-size: 1.15rem; margin-bottom: 2px; }
+.sheet-x { flex: none; width: 44px; height: 44px; margin: -6px -6px 0 0; border: 0; border-radius: 50%; background: var(--raised); color: var(--text); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.sheet-list { display: grid; gap: 10px; }
+.sheet-item { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px; border-radius: 18px; background: color-mix(in srgb, var(--bg) 55%, var(--surface)); border: 1px solid var(--line); }
+.sheet-item .grow { display: grid; min-width: 140px; }
+.sheet-item .muted { font-size: .85rem; }
+.avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--brass) 22%, transparent); color: var(--brass); font-weight: 700; font-size: 1.1rem; }
+.sheet-actions { display: flex; gap: 8px; }
+.sheet-actions .btn { min-height: 44px; padding: 0 16px; }
+.sheet-pill { position: fixed; z-index: 85; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 999px; padding: 14px 22px; background: #25d366; color: #06210f; font-weight: 700; box-shadow: 0 14px 30px -10px #000c; cursor: pointer; animation: rise .3s var(--ease) both; }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (min-width: 700px) { .sheet { left: auto; right: 20px; bottom: 20px; width: 460px; border-radius: 26px; border-bottom: 1px solid var(--line-strong); } }
+@media (max-width: 520px) { .sheet-actions { width: 100%; } .sheet-actions .btn { flex: 1; } }

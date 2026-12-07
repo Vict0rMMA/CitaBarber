@@ -34,12 +34,13 @@ export default function BarberPanel() {
   const setError = (text: string) => setNotice(text ? { ok: false, text } : null);
   // Clientes a quienes hay que avisar por WhatsApp de una cancelación (se guarda aunque recargues)
   const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const [sheetOpen, setSheetOpen] = useState(true);
   useEffect(() => { try { setAvisos(JSON.parse(localStorage.getItem('avisos') ?? '[]')); } catch { /* vacío */ } }, []);
-  const addAvisos = (list: Aviso[]) => setAvisos((cur) => {
+  const addAvisos = (list: Aviso[]) => { setSheetOpen(true); setAvisos((cur) => {
     const next = [...cur.filter((c) => !list.some((l) => l.key === c.key)), ...list];
     localStorage.setItem('avisos', JSON.stringify(next));
     return next;
-  });
+  }); };
   const dropAviso = (key: string) => setAvisos((cur) => { const next = cur.filter((c) => c.key !== key); localStorage.setItem('avisos', JSON.stringify(next)); return next; });
 
   const load = useCallback(async () => {
@@ -128,25 +129,34 @@ export default function BarberPanel() {
 
         <Notice value={notice} onClose={() => setNotice(null)} />
 
-        {avisos.length > 0 && (
-          <section className="card notify" aria-labelledby="t-av">
-            <h3 id="t-av">Avísales por WhatsApp ({avisos.length})</h3>
-            <p className="muted">Estas citas se cancelaron. Toca el botón: se abre WhatsApp con el mensaje ya escrito; solo le das enviar.</p>
-            {avisos.map((v) => (
-              <div key={v.key} className="row">
-                <div className="grow">
-                  <strong>{v.name}</strong>
-                  <br />
-                  <span className="muted">{fmtLong(v.startsAt)}</span>
-                </div>
-                <div className="actions">
-                  <a className="btn wa" target="_blank" rel="noreferrer" href={wa(v.phone, cancelText(agenda?.name ?? 'el barbero', v))}>Escribir por WhatsApp</a>
-                  <button className="btn ghost" onClick={() => dropAviso(v.key)}>Ya le avisé</button>
-                </div>
+        {avisos.length > 0 && (sheetOpen ? (
+          <aside className="sheet" role="dialog" aria-labelledby="t-av">
+            <div className="sheet-head">
+              <div>
+                <h3 id="t-av">Avísales por WhatsApp</h3>
+                <p className="muted">Se canceló {avisos.length === 1 ? 'esta cita' : `${avisos.length} citas`}. Toca el botón: WhatsApp abre con el mensaje ya escrito, solo dale enviar.</p>
               </div>
-            ))}
-          </section>
-        )}
+              <button className="sheet-x" aria-label="Ocultar" onClick={() => setSheetOpen(false)}>×</button>
+            </div>
+            <div className="sheet-list">
+              {avisos.map((v) => (
+                <div key={v.key} className="sheet-item">
+                  <span className="avatar" aria-hidden>{v.name.trim().charAt(0).toUpperCase()}</span>
+                  <div className="grow">
+                    <strong>{v.name}</strong>
+                    <span className="muted">{fmtLong(v.startsAt)}</span>
+                  </div>
+                  <div className="sheet-actions">
+                    <a className="btn wa" target="_blank" rel="noreferrer" href={wa(v.phone, cancelText(agenda?.name ?? 'el barbero', v))}>WhatsApp</a>
+                    <button className="btn ghost" onClick={() => dropAviso(v.key)}>Listo</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </aside>
+        ) : (
+          <button className="sheet-pill" onClick={() => setSheetOpen(true)}>Avisar por WhatsApp ({avisos.length})</button>
+        ))}
 
         {tab === 'agenda' ? (
           <>
