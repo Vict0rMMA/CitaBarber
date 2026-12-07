@@ -3,7 +3,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { appointments, barbers, db, slotLocks } from '@/lib/firebase';
 import { getDaySlots } from '@/lib/slots';
 import { fail, handle, json, readJson } from '@/lib/http';
-import { addDays, fmtLong, todayBogota } from '@/lib/time';
+import { addDays, dayRange, fmtLong, todayBogota } from '@/lib/time';
 import { cleanText, isDate, isHM, isId, normalizePhone } from '@/lib/validate';
 import { actionUrl, fmtPhone } from '@/lib/actions';
 import { mail } from '@/lib/mail';
@@ -13,18 +13,19 @@ const MAX_ACTIVE_PER_CLIENT = 4;
 const MAX_DAYS_AHEAD = 30;
 
 /**
- * Reserva 1 turno, o 2 turnos seguidos si viene `guestName` (el cliente pide también para otra persona,
- * por ejemplo su hijo). Ambos quedan en un mismo grupo y se crean en una sola transacción.
+ * Reserva para el cliente (mode 'me'), para él y otra persona con 2 turnos seguidos (mode 'both')
+ * o solo para otra persona, por ejemplo su hijo (mode 'other'). Cada celular puede tener UNA reserva por día.
  */
 export const POST = (req: Request) =>
   handle(async () => {
     const body = await readJson(req);
     const name = cleanText(body?.name, 2, 60);
     const phone = normalizePhone(body?.phone);
-    const guest = body?.guestName ? cleanText(body.guestName, 2, 60) : null;
+    const mode = body?.mode === 'both' || body?.mode === 'other' ? body.mode : 'me';
+    const guest = mode !== 'me' ? cleanText(body?.guestName, 2, 60) : null;
     const { barberId, date, time } = body ?? {};
     if (!name || !phone) return fail('Nombre o celular inválido');
-    if (body?.guestName && !guest) return fail('Escribe el nombre de la otra persona');
+    if (mode !== 'me' && !guest) return fail('Escribe el nombre de la otra persona');
     if (!isId(barberId) || !isDate(date) || !isHM(time)) return fail('Datos de la cita inválidos');
     if (date < todayBogota() || date > addDays(todayBogota(), MAX_DAYS_AHEAD)) return fail('Fecha fuera de rango');
 
@@ -35,13 +36,25 @@ export const POST = (req: Request) =>
 
     const i = slots.findIndex((s) => s.time === time);
     const picked = [slots[i]];
-    if (guest) {
+    if (mode === 'both') {
       // el segundo turno debe ser el siguiente, sin saltos entre franjas
       const next = slots[i + 1];
       if (next && new Date(next.startsAt).getTime() - new Date(slots[i].startsAt).getTime() === minutes * 60_000) picked.push(next);
       else return fail('Para dos personas se necesitan dos turnos seguidos libres. Elige otra hora.', 409);
     }
     if (picked.some((s) => s?.status !== 'free')) return fail('Ese horario ya no está disponible', 409);
+
+    const [dayFrom, dayTo] = dayRange(date);
+    const sameDay = await appointments()
+      .where('clientPhone', '==', phone)
+      .where('status', '==', 'booked')
+      .where('startsAt', '>=', Timestamp.fromDate(dayFrom))
+      .where('startsAt', '<', Timestamp.fromDate(dayTo))
+      .count()
+      .get();
+    if (sameDay.data().count > 0) {
+      return fail('Ya tienes una cita ese día. Solo se permite una por día; si necesitas turno para otra persona, cancela esa cita y vuelve a reservar con “Yo y otra persona”.', 409);
+    }
 
     const active = await appointments()
       .where('clientPhone', '==', phone)
@@ -59,7 +72,7 @@ export const POST = (req: Request) =>
       lock: slotLocks().doc(`${barberId}_${new Date(s.startsAt).getTime()}`),
       startsAt: new Date(s.startsAt),
       token: randomUUID(),
-      clientName: n === 0 ? name : (guest as string),
+      clientName: mode === 'other' || n === 1 ? (guest as string) : name,
     }));
     const groupId = items[0].ref.id;
 
@@ -76,7 +89,7 @@ export const POST = (req: Request) =>
           confirmed: false,
           cancelToken: it.token,
           groupId,
-          ...(guest ? { bookedBy: name } : {}),
+          ...(mode !== 'me' ? { bookedBy: name } : {}),
           createdAt: Timestamp.now(),
         });
       }
@@ -87,14 +100,15 @@ export const POST = (req: Request) =>
     const when = fmtLong(picked[0].startsAt);
     const panel = `${process.env.APP_URL ?? ''}/barbero`;
     await Promise.all([
-      mail(barber.email, guest ? `Nueva cita para 2: ${name} y ${guest} · ${when}` : `Nueva cita: ${name} · ${when}`, {
-        title: guest ? 'Tienes una cita nueva para 2 personas' : 'Tienes una cita nueva',
-        intro: guest
+      mail(barber.email, mode === 'both' ? `Nueva cita para 2: ${name} y ${guest} · ${when}` : mode === 'other' ? `Nueva cita: ${guest} (la pidió ${name}) · ${when}` : `Nueva cita: ${name} · ${when}`, {
+        title: mode === 'both' ? 'Tienes una cita nueva para 2 personas' : 'Tienes una cita nueva',
+        intro: mode === 'both'
           ? `Un cliente pidió dos turnos seguidos (${minutes * 2} min). Confírmala o cancélala con un toque.`
           : 'Un cliente pidió turno. Confírmala o cancélala con un toque.',
         rows: [
           ['Cliente', name],
-          ...(guest ? ([['Acompañante', guest]] as [string, string][]) : []),
+          ...(mode === 'both' ? ([['Acompañante', guest as string]] as [string, string][]) : []),
+          ...(mode === 'other' ? ([['Es para', guest as string]] as [string, string][]) : []),
           ['Celular', fmtPhone(phone)],
           ['Cuándo', when],
         ],
@@ -105,7 +119,7 @@ export const POST = (req: Request) =>
       }),
       notify(
         barber.phone,
-        `📅 Nueva cita por confirmar: ${name}${guest ? ` y ${guest}` : ''} (${phone}) el ${when}. Entra a ${panel} para aceptarla.`,
+        `📅 Nueva cita por confirmar: ${mode === 'other' ? `${guest} (la pidió ${name})` : `${name}${guest ? ` y ${guest}` : ''}`} (${phone}) el ${when}. Entra a ${panel} para aceptarla.`,
       ),
     ]);
 
