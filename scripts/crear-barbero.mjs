@@ -26,7 +26,7 @@ const ref = await getFirestore().collection('barbers').add({
   pinHash: `scrypt:${salt}:${scryptSync(password, salt, 32).toString('hex')}`,
   slotMinutes: 30,
   active: true,
-  availability: [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: '09:00', end: '19:00' })),
+  availability: [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: '14:00', end: '19:30' })).concat([{ weekday: 0, start: '12:00', end: '15:00' }]),
   createdAt: new Date(),
 });
-console.log(`Barbero creado: ${name} (${ref.id}) — lun a sáb, 9:00 a 19:00`);
+console.log(`Barbero creado: ${name} (${ref.id}) — lun a sáb 2:00 a 7:30 p. m., dom 12:00 a 3:00 p. m.`);
