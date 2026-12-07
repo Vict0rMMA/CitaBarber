@@ -6,10 +6,10 @@ export const metadata: Metadata = {
   title: 'CitaBarber',
   description: 'Agenda tu corte en segundos',
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
+  icons: { icon: [{ url: '/favicon.png', sizes: '64x64', type: 'image/png' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/apple-touch-icon.png' },
   appleWebApp: { capable: true, title: 'CitaBarber', statusBarStyle: 'black-translucent' },
 };
-export const viewport: Viewport = { themeColor: '#0b1220', width: 'device-width', initialScale: 1, viewportFit: 'cover', colorScheme: 'light dark' };
+export const viewport: Viewport = { themeColor: '#04060f', width: 'device-width', initialScale: 1, viewportFit: 'cover', colorScheme: 'light dark' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

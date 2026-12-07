@@ -568,3 +568,7 @@ html { scroll-padding-top: 12px; }
 .pend-n { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--brass); color: #fff; font-size: .85rem; font-weight: 800; }
 .pend-row { padding: 12px 0; border-top: 1px solid var(--line); }
 .pend-row strong { font-size: 1.02rem; }
+
+/* Logo definitivo */
+.brand svg, .brand .logo { filter: none; }
+.brand .logo { border-radius: 11px; box-shadow: 0 6px 16px -8px #000a; animation: none; }
