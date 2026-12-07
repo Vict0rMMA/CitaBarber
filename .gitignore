@@ -4,3 +4,11 @@ node_modules
 !.env.example
 next-env.d.ts
 *.tsbuildinfo
+
+# credenciales de servicio
+*adminsdk*.json
+serviceAccount*.json
+.vercel
+
+.vercel
+.env*
