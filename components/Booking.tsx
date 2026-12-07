@@ -19,11 +19,11 @@ const store = {
   set: (k: string, v: unknown) => localStorage.setItem(k, JSON.stringify(v)),
 };
 
-export function Booking() {
+export function Booking({ initialBarbers = [] }: { initialBarbers?: Barber[] }) {
   const [client, setClient] = useState<Client>({ name: '', phone: '' });
-  const [barbers, setBarbers] = useState<Barber[]>([]);
-  const [loadedBarbers, setLoadedBarbers] = useState(false);
-  const [barberId, setBarberId] = useState('');
+  const [barbers, setBarbers] = useState<Barber[]>(initialBarbers);
+  const [loadedBarbers, setLoadedBarbers] = useState(initialBarbers.length > 0);
+  const [barberId, setBarberId] = useState(initialBarbers[0]?.id ?? '');
   const [date, setDate] = useState(todayBogota);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(false);
@@ -51,10 +51,13 @@ export function Booking() {
           .catch(() => b),
       ),
     ).then((list) => saveBookings(list.filter(Boolean) as Booked[]));
-    api<Barber[]>('/api/barbers')
-      .then((b) => { setBarbers(b); if (b[0]) setBarberId(b[0].id); })
-      .catch((e) => setMsg({ ok: false, text: e.message }))
-      .finally(() => setLoadedBarbers(true));
+    if (initialBarbers.length === 0) {
+      api<Barber[]>('/api/barbers')
+        .then((b) => { setBarbers(b); if (b[0]) setBarberId(b[0].id); })
+        .catch((e) => setMsg({ ok: false, text: e.message }))
+        .finally(() => setLoadedBarbers(true));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

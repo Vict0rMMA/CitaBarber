@@ -5,8 +5,12 @@ import { HeroArt } from '@/components/HeroArt';
 import { Brand } from '@/components/Brand';
 import { NextSlots } from '@/components/NextSlots';
 import { FAQ, GALLERY, TESTIMONIALS } from '@/lib/config';
+import { getPublicInit } from '@/lib/public';
 
-export default function Home() {
+export const revalidate = 30; // la portada se sirve desde caché y se renueva cada 30 s
+
+export default async function Home() {
+  const init = await getPublicInit();
   return (
     <>
       <a href="#reservar" className="skip">Ir a reservar</a>
@@ -33,7 +37,7 @@ export default function Home() {
               <div className="cta-row">
                 <a className="btn lg" href="#reservar">Pedir turno</a>
               </div>
-              <NextSlots />
+              <NextSlots data={init.nextFree} />
               <ol className="steps-inline">
                 <li>Eliges día y hora</li>
                 <li>Dejas tu nombre y celular</li>
@@ -49,7 +53,7 @@ export default function Home() {
         </div>
 
         <div className="wrap">
-          <Booking />
+          <Booking initialBarbers={init.barbers} />
 
           {GALLERY.length > 0 && (
             <section className="sec" aria-labelledby="t-gal">
