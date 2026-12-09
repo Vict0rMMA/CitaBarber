@@ -4,7 +4,7 @@ import { HeroBg } from '@/components/HeroBg';
 import { HeroArt } from '@/components/HeroArt';
 import { Brand } from '@/components/Brand';
 import { NextSlots } from '@/components/NextSlots';
-import { GALLERY, TESTIMONIALS } from '@/lib/config';
+import { BARBER_WHATSAPP, GALLERY, TESTIMONIALS } from '@/lib/config';
 import { getPublicInit } from '@/lib/public';
 
 export const revalidate = 30; // la portada se sirve desde caché y se renueva cada 30 s
@@ -86,6 +86,7 @@ export default async function Home() {
         <span className="foot-links">
           <Link href="/mi-cita">Mi cita</Link>
           <Link href="/preguntas">Preguntas</Link>
+          <a href={`https://wa.me/${BARBER_WHATSAPP}?text=${encodeURIComponent('Hola Alejo, necesito ayuda con mi turno.')}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
           <a href="#reservar">Pedir turno ↑</a>
         </span>
       </footer>
