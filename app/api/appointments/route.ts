@@ -81,8 +81,15 @@ export const POST = (req: Request) =>
     }));
     const groupId = items[0].ref.id;
 
-    const taken = await db().runTransaction(async (tx) => {
-      for (const it of items) if ((await tx.get(it.lock)).exists) return true;
+    // Candado por celular y día (solo citas propias): evita que dos pedidos simultáneos del mismo celular pasen la validación a la vez.
+    const ownLock = mode !== 'other' ? slotLocks().doc(`c_${phone}_${date}`) : null;
+    const result = await db().runTransaction(async (tx): Promise<'ok' | 'taken' | 'dup'> => {
+      for (const it of items) if ((await tx.get(it.lock)).exists) return 'taken';
+      if (ownLock) {
+        const l = await tx.get(ownLock);
+        // un candado viejo (cita ya cancelada) no bloquea
+        if (l.exists && (await tx.get(appointments().doc(l.get('appointmentId')))).get('status') === 'booked') return 'dup';
+      }
       for (const it of items) {
         tx.set(it.lock, { appointmentId: it.ref.id });
         tx.set(it.ref, {
@@ -98,9 +105,11 @@ export const POST = (req: Request) =>
           createdAt: Timestamp.now(),
         });
       }
-      return false;
+      if (ownLock) tx.set(ownLock, { appointmentId: items[0].ref.id });
+      return 'ok';
     });
-    if (taken) return fail('Ese horario acaba de ser tomado', 409);
+    if (result === 'dup') return fail('Ya tienes una cita ese día. Para ti solo se permite una por día. Si quieres pedir turno para otra persona, elige “Solo otra persona”.', 409);
+    if (result === 'taken') return fail('Ese horario acaba de ser tomado', 409);
 
     const when = fmtLong(picked[0].startsAt);
     const panel = `${process.env.APP_URL ?? ''}/barbero`;
