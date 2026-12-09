@@ -837,3 +837,14 @@ body:has(.mine) .mine { padding-top: 28px; }
 .help-box .btn { width: 100%; max-width: 360px; }
 .mine ~ .help-box, main > .help-box { margin-bottom: 48px; }
 .band + #reservar { padding-top: 28px; }
+
+/* Pie de página: enlaces en negrilla y con color */
+.foot { align-items: center; }
+.foot > span:first-child { font-weight: 700; color: var(--text); opacity: .8; }
+.foot-links { gap: 8px; align-items: center; }
+.foot-links a { font-weight: 800; font-size: .95rem; color: var(--text); padding: 8px 14px; min-height: 40px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line-strong); transition: transform .15s var(--ease), border-color .15s, background .15s; }
+.foot-links a:hover { border-color: var(--brass); transform: translateY(-1px); }
+.foot-links a:nth-child(1) { color: var(--blue); }
+.foot-links a:nth-child(2) { color: var(--blue); }
+.foot-links a:nth-child(3) { color: #fff; background: #14633a; border-color: #14633a; }
+.foot-links a:nth-child(4) { color: var(--on-brass); background: var(--brass); border-color: var(--brass); }
