@@ -929,3 +929,9 @@ body:has(.mine) .mine { padding-top: 28px; }
 .art { gap: 14px; }
 .hero-art { margin-left: 0 !important; }
 @media (max-width: 640px) { .hero-art { max-width: 200px; } .art::after { width: min(92%, 290px); } }
+
+/* Agenda: las horas libres seguidas van juntas, sin lista larga */
+.freerun { padding: 2px 0 6px; min-width: 0; }
+.freelbl { display: block; font-size: .85rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+.fchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fchip { padding: 6px 10px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: var(--muted); background: var(--surface); border: 1px solid var(--line-strong); }

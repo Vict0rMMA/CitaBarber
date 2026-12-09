@@ -208,10 +208,28 @@ export default function BarberPanel() {
                 <p className="muted">No trabajas este día.</p>
               ) : (
                 <>
-                  <p className="hint">En el celular puedes deslizar una cita: a la derecha para aceptarla, a la izquierda para cancelarla.</p>
+                  {booked > 0 && <p className="hint">Desliza una cita: derecha para aceptar, izquierda para cancelar.</p>}
                   <ol className="timeline">
-                    {slots.map((s) => {
+                    {slots.map((s, i) => {
                       const a = s.appointment;
+                      const isFree = (x: typeof s) => !x.appointment && x.status !== 'past';
+                      if (!a && s.status === 'past') return null;
+                      if (isFree(s)) {
+                        if (i > 0 && isFree(slots[i - 1])) return null;
+                        const run: typeof slots = [];
+                        for (let j = i; j < slots.length && isFree(slots[j]); j++) run.push(slots[j]);
+                        const short = (t: string) => fmt12(t).replace(' a. m.', ' am').replace(' p. m.', ' pm');
+                        return (
+                          <li key={s.time} className="tl free freegroup">
+                            <time>{short(s.time)}</time>
+                            <span className="pin" aria-hidden />
+                            <div className="freerun">
+                              <span className="freelbl">{run.length} {run.length === 1 ? 'hora libre' : 'horas libres'}</span>
+                              <div className="fchips">{run.map((r) => <span key={r.time} className="fchip">{short(r.time)}</span>)}</div>
+                            </div>
+                          </li>
+                        );
+                      }
                       const upcoming = new Date(s.startsAt).getTime() > now;
                       const state = a ? (a.confirmed ? 'confirmed' : 'booked') : s.status;
                       return (
