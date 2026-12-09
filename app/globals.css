@@ -903,3 +903,10 @@ body:has(.mine) .mine { padding-top: 28px; }
 .doopt-t { font-weight: 800; font-size: 1rem; }
 .doopt-s { font-size: .85rem; color: var(--muted); line-height: 1.3; }
 @media (max-width: 380px) { .doopts { grid-template-columns: 1fr; } }
+
+/* Pie centrado y discreto: WhatsApp casi no se nota */
+.foot { align-items: center; text-align: center; }
+.foot-links { justify-content: center; flex-wrap: wrap; gap: 8px; }
+.foot-links a:nth-child(1), .foot-links a:nth-child(2) { color: var(--blue); font-weight: 800; }
+.foot-links a:nth-child(3) { background: transparent; border-color: transparent; color: var(--muted); font-weight: 600; font-size: .85rem; text-decoration: underline; text-underline-offset: 3px; }
+.foot-links a:nth-child(3):hover { transform: none; color: var(--text); }

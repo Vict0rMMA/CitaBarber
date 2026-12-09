@@ -104,7 +104,7 @@ export default async function Home() {
         <span className="foot-links">
           <Link href="/mi-cita">Mi cita</Link>
           <Link href="/preguntas">Preguntas</Link>
-          <a href={`https://wa.me/${BARBER_WHATSAPP}?text=${encodeURIComponent('Hola Alejo, necesito ayuda con mi turno.')}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a href={`https://wa.me/${BARBER_WHATSAPP}?text=${encodeURIComponent('Hola Alejo, necesito ayuda con mi turno.')}`} target="_blank" rel="noopener noreferrer">¿Ayuda? WhatsApp</a>
         </span>
       </footer>
     </>
