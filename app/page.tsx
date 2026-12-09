@@ -78,24 +78,16 @@ export default async function Home() {
             </section>
           )}
 
-          <nav className="more" aria-label="Más opciones">
-            <Link href="/mi-cita" className="more-card">
-              <span className="more-ico ok"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="m8 12.5 3 3 5-6" /></svg></span>
-              <span className="more-t"><b>Mi cita</b><small>Mira si el barbero ya te aceptó</small></span>
-              <span className="more-go" aria-hidden>→</span>
-            </Link>
-            <Link href="/preguntas" className="more-card">
-              <span className="more-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></svg></span>
-              <span className="more-t"><b>Preguntas</b><small>Lo que más preguntan</small></span>
-              <span className="more-go" aria-hidden>→</span>
-            </Link>
-          </nav>
         </div>
       </main>
 
       <footer className="foot muted">
         <span>CitaBarber · Agenda de Alejo</span>
-        <a href="#reservar">Pedir turno ↑</a>
+        <span className="foot-links">
+          <Link href="/mi-cita">Mi cita</Link>
+          <Link href="/preguntas">Preguntas</Link>
+          <a href="#reservar">Pedir turno ↑</a>
+        </span>
       </footer>
     </>
   );

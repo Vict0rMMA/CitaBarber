@@ -823,3 +823,6 @@ body:has(.mine) .mine { padding-top: 28px; }
 .faq-cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 18px 0 56px; }
 .faq-cta .btn:not(.ghost) { background: var(--brass); color: var(--on-brass); }
 .band, .divider { display: none; }
+.foot-links { display: flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+.foot-links a { padding: 8px 2px; min-height: 40px; display: inline-flex; align-items: center; }
+.more { display: none; }
