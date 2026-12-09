@@ -891,3 +891,15 @@ body:has(.mine) .mine { padding-top: 28px; }
 .foot-links { justify-content: flex-start; flex-wrap: nowrap; }
 .foot-links a { padding: 8px 16px; }
 @media (max-width: 899px) { .foot { padding-bottom: 120px; } }
+
+/* Días libres: pasos claros */
+.dostep { display: flex; align-items: center; gap: 10px; margin: 18px 0 8px; font-weight: 800; font-size: 1.05rem; }
+.dostep b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #2456d6; color: #fff; font-size: .85rem; }
+.dopick { margin: 8px 0 0; color: var(--muted); }
+.dopick strong { color: var(--text); }
+.doopts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.doopt { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 14px; min-height: 76px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line-strong); color: var(--text); cursor: pointer; font: inherit; }
+.doopt.on { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--surface)); }
+.doopt-t { font-weight: 800; font-size: 1rem; }
+.doopt-s { font-size: .85rem; color: var(--muted); line-height: 1.3; }
+@media (max-width: 380px) { .doopts { grid-template-columns: 1fr; } }

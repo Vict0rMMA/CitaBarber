@@ -451,19 +451,35 @@ function DaysOff({ onChanged, onCancelled }: { onChanged: () => void; onCancelle
     }
   }
 
+  const today = todayBogota();
+  const tomorrow = addDays(today, 1);
+  const isOther = date !== today && date !== tomorrow;
+  const [showCal, setShowCal] = useState(false);
+
   return (
     <section className="card" aria-labelledby="t-off">
-      <h3 id="t-off">Días que no trabajas</h3>
-      <p className="muted">Elige una fecha: puedes dejarla libre (vacaciones, diligencia) o atender en otro horario solo ese día.</p>
-      <div className="chips" role="group" aria-label="Atajos">
-        <button className="chip" disabled={busy} onClick={() => { setDate(todayBogota()); save(false, todayBogota()); }}>Hoy no trabajo</button>
-        <button className="chip" disabled={busy} onClick={() => { const t = addDays(todayBogota(), 1); setDate(t); save(false, t); }}>Mañana no trabajo</button>
+      <h3 id="t-off">Días libres y horarios</h3>
+      <p className="muted">Cierra un día o cambia tu horario. Son 3 pasos.</p>
+
+      <p className="dostep"><b>1</b> ¿Qué día?</p>
+      <div className="chips" role="group" aria-label="Día">
+        <button className={`chip ${date === today && !showCal ? 'active' : ''}`} aria-pressed={date === today && !showCal} onClick={() => { setDate(today); setShowCal(false); }}>Hoy</button>
+        <button className={`chip ${date === tomorrow && !showCal ? 'active' : ''}`} aria-pressed={date === tomorrow && !showCal} onClick={() => { setDate(tomorrow); setShowCal(false); }}>Mañana</button>
+        <button className={`chip ${showCal || isOther ? 'active' : ''}`} aria-pressed={showCal || isOther} onClick={() => setShowCal(true)}>Otro día</button>
       </div>
-      <p className="hint">O elige otra fecha en el calendario:</p>
-      <DayPicker value={date} onChange={setDate} />
-      <div className="chips" role="group" aria-label="Qué pasa ese día">
-        <button className={`chip ${kind === 'off' ? 'active' : ''}`} aria-pressed={kind === 'off'} onClick={() => setKind('off')}>No trabajo ese día</button>
-        <button className={`chip ${kind === 'special' ? 'active' : ''}`} aria-pressed={kind === 'special'} onClick={() => setKind('special')}>Otro horario</button>
+      {(showCal || isOther) && <DayPicker value={date} onChange={setDate} />}
+      <p className="dopick">Día elegido: <strong>{prettyDate(date)}</strong></p>
+
+      <p className="dostep"><b>2</b> ¿Qué pasa ese día?</p>
+      <div className="doopts" role="group" aria-label="Qué pasa ese día">
+        <button className={`doopt ${kind === 'off' ? 'on' : ''}`} aria-pressed={kind === 'off'} onClick={() => setKind('off')}>
+          <span className="doopt-t">No trabajo</span>
+          <span className="doopt-s">Nadie podrá pedir turno</span>
+        </button>
+        <button className={`doopt ${kind === 'special' ? 'on' : ''}`} aria-pressed={kind === 'special'} onClick={() => setKind('special')}>
+          <span className="doopt-t">Otro horario</span>
+          <span className="doopt-s">Atiendo solo en unas horas</span>
+        </button>
       </div>
       {kind === 'special' && (
         <div className="row" style={{ border: 0, padding: 0 }}>
@@ -471,8 +487,10 @@ function DaysOff({ onChanged, onCancelled }: { onChanged: () => void; onCancelle
           <label className="field grow">Hasta<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
         </div>
       )}
+
+      <p className="dostep"><b>3</b> Guardar</p>
       {msg && <p className={`alert ${msg.ok ? '' : 'err'}`} role={msg.ok ? 'status' : 'alert'} style={msg.ok ? { borderColor: 'var(--ok)', color: 'var(--ok)', background: 'var(--ok-bg)' } : undefined}>{msg.text}</p>}
-      <button className="btn" disabled={busy} onClick={() => save()}>{busy ? 'Guardando…' : 'Guardar para esta fecha'}</button>
+      <button className="btn" disabled={busy} onClick={() => save()}>{busy ? 'Guardando…' : kind === 'off' ? `Cerrar ${prettyDate(date)}` : `Guardar horario de ${prettyDate(date)}`}</button>
 
       {list && list.length > 0 && (
         <div>
