@@ -822,7 +822,9 @@ body:has(.mine) .mine { padding-top: 28px; }
 .faq-page { max-width: 720px; margin-inline: auto; padding-top: 40px; }
 .faq-cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 18px 0 56px; }
 .faq-cta .btn:not(.ghost) { background: var(--brass); color: var(--on-brass); }
-.band, .divider { display: none; }
+.divider { display: none; }
+.band { padding: 52px 0 4px; margin-top: 0; }
+@media (max-width: 520px) { .band { padding: 40px 0 0; } }
 .foot-links { display: flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
 .foot-links a { padding: 8px 2px; min-height: 40px; display: inline-flex; align-items: center; }
 .more { display: none; }
@@ -834,3 +836,4 @@ body:has(.mine) .mine { padding-top: 28px; }
 .help-box b { font-size: 1.15rem; font-weight: 800; }
 .help-box .btn { width: 100%; max-width: 360px; }
 .mine ~ .help-box, main > .help-box { margin-bottom: 48px; }
+.band + #reservar { padding-top: 28px; }
