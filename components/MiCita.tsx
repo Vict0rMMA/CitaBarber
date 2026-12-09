@@ -15,7 +15,15 @@ const store = {
   set: (k: string, v: unknown) => localStorage.setItem(k, JSON.stringify(v)),
 };
 
-type Status = { status: string; confirmed: boolean; reason: string | null; by: string | null };
+type Status = { status: string; confirmed: boolean; reason: string | null; by: string | null; notice: Booked['notice'] };
+
+/** Aviso del barbero: va retrasado o hay espacio antes. */
+function Heads({ n, name }: { n?: Booked['notice']; name: string }) {
+  if (!n) return null;
+  return n.kind === 'late'
+    ? <p className={`heads late`}><b>{name} va unos {n.minutes} min retrasado.</b> Tu cita se corre un poco, no te afanes.</p>
+    : <p className={`heads early`}><b>Hay espacio antes.</b> Si quieres, puedes ir ya.</p>;
+}
 
 /** Página "Mi cita": estado de tus citas guardadas en este celular y consulta por número. */
 export function MiCita() {
@@ -37,7 +45,7 @@ export function MiCita() {
         b.cancelled
           ? Promise.resolve(b)
           : api<Status>(`/api/appointments/${b.id}/status?token=${b.token}`)
-              .then((x) => (x.status === 'booked' ? { ...b, confirmed: x.confirmed } : x.status === 'cancelled' && x.by === 'barber' ? { ...b, cancelled: true, reason: x.reason ?? '' } : null))
+              .then((x) => (x.status === 'booked' ? { ...b, confirmed: x.confirmed, notice: x.notice ?? null } : x.status === 'cancelled' && x.by === 'barber' ? { ...b, cancelled: true, reason: x.reason ?? '' } : null))
               .catch((e: Error & { status?: number }) => (e.status === 404 ? null : b)),
       ),
     );
@@ -63,7 +71,7 @@ export function MiCita() {
 
   // Consultar con el celular (por si cerró la app, cambió de navegador o borró los datos)
   const [lookPhone, setLookPhone] = useState('');
-  const [found, setFound] = useState<{ startsAt: string; confirmed: boolean; cancelled?: boolean; reason?: string; barberName: string }[] | null>(null);
+  const [found, setFound] = useState<{ startsAt: string; confirmed: boolean; cancelled?: boolean; reason?: string; barberName: string; notice?: Booked['notice'] }[] | null>(null);
   const [looking, setLooking] = useState(false);
   const [lookKey, setLookKey] = useState(0);
   const lkRef = useRef<HTMLDivElement>(null);
@@ -73,7 +81,7 @@ export function MiCita() {
     if (!phone) return setMsg({ ok: false, title: 'Revisa tu celular', text: 'Escríbelo con 10 dígitos, empezando por 3. Ejemplo: 3001234567.' });
     setLooking(true);
     try {
-      setFound((await api<{ citas: { startsAt: string; confirmed: boolean; cancelled?: boolean; reason?: string; barberName: string }[] }>('/api/appointments/lookup', { method: 'POST', body: JSON.stringify({ phone }) })).citas);
+      setFound((await api<{ citas: { startsAt: string; confirmed: boolean; cancelled?: boolean; reason?: string; barberName: string; notice?: Booked['notice'] }[] }>('/api/appointments/lookup', { method: 'POST', body: JSON.stringify({ phone }) })).citas);
       setLookKey((k) => k + 1);
       setTimeout(() => lkRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
     }
@@ -102,6 +110,7 @@ export function MiCita() {
           ) : (
             <span className={`badge ${b.confirmed ? 'ok' : 'wait'}`}>{b.confirmed ? 'Confirmada' : 'Pendiente de confirmar'}</span>
           )}
+          {!b.cancelled && <Heads n={b.notice} name={b.barberName} />}
         </div>
         {b.cancelled ? (
           <div className="actions">
@@ -154,6 +163,7 @@ export function MiCita() {
                   <strong>{c.cancelled ? 'Cita cancelada' : c.confirmed ? '¡Cita confirmada!' : 'Esperando confirmación'}</strong>
                   <p className="lk-when"><b>{fmtLong(c.startsAt).split(' · ')[1]}</b><span>{fmtLong(c.startsAt).split(' · ')[0]}</span></p>
                   <p className="muted">{c.cancelled ? `${c.barberName} tuvo que cancelarla${c.reason ? `: ${c.reason}` : ''}. Pide otro turno cuando quieras.` : c.confirmed ? `${c.barberName} ya la aceptó. ¡Te esperamos!` : `${c.barberName} aún no la confirma. Esta página se actualiza sola.`}</p>
+                  {!c.cancelled && <Heads n={c.notice} name={c.barberName} />}
                   {c.cancelled && <button className="btn" style={{ marginTop: 8, minHeight: 40 }} onClick={() => go('/#reservar')}>Pedir otro turno</button>}
                 </div>
               </div>

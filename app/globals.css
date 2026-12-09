@@ -935,3 +935,13 @@ body:has(.mine) .mine { padding-top: 28px; }
 .freelbl { display: block; font-size: .85rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
 .fchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .fchip { padding: 6px 10px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: var(--muted); background: var(--surface); border: 1px solid var(--line-strong); }
+
+/* Avisos del barbero al cliente (retraso / puedes venir antes) */
+.heads { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; font-size: .92rem; line-height: 1.35; border: 1px solid; }
+.heads b { display: block; font-size: .98rem; }
+.heads.late { background: #f5b94218; border-color: #f5b94266; color: var(--text); }
+.heads.late b { color: #e2a21f; }
+.heads.early { background: #2fa36b1a; border-color: #2fa36b66; color: var(--text); }
+.heads.early b { color: #2fa36b; }
+.avisos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0 2px; }
+.avisos-t { flex-basis: 100%; font-size: .85rem; font-weight: 700; color: var(--muted); }

@@ -33,6 +33,7 @@ export default function BarberPanel() {
   const [agenda, setAgenda] = useState<Agenda | null>(null);
   const [notice, setNotice] = useState<NoticeData>(null);
   const [asking, setAsking] = useState<string | null>(null); // cita a la que se le pide el motivo (gesto de cancelar)
+  const [avisoFor, setAvisoFor] = useState<string | null>(null); // cita a la que el barbero le manda un aviso (retraso / venir antes)
   const setError = (text: string) => setNotice(text ? { ok: false, text } : null);
   // Clientes a quienes hay que avisar por WhatsApp de una cancelación (se guarda aunque recargues)
   const [avisos, setAvisos] = useState<Aviso[]>([]);
@@ -85,6 +86,17 @@ export default function BarberPanel() {
     try {
       await api(`/api/appointments/${id}/confirm`, { method: 'POST' });
       setNotice({ ok: true, title: 'Cita confirmada', text: 'El cliente ya la ve como confirmada.' });
+      load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function sendNotice(id: string, kind: 'late' | 'early' | 'clear', minutes?: number) {
+    try {
+      await api(`/api/appointments/${id}/notice`, { method: 'POST', body: JSON.stringify({ kind, minutes }) });
+      setNotice({ ok: true, title: kind === 'clear' ? 'Aviso quitado' : 'Aviso enviado', text: kind === 'clear' ? 'El cliente ya no ve el aviso.' : 'El cliente lo ve en “Mi cita” de inmediato.' });
+      setAvisoFor(null);
       load();
     } catch (e) {
       setError((e as Error).message);
@@ -256,10 +268,19 @@ export default function BarberPanel() {
                                     {a.confirmed && (
                                       <a className="btn ghost" target="_blank" rel="noreferrer" href={`https://wa.me/${a.clientPhone}?text=${encodeURIComponent(`Hola ${greetOf(a)}, ${a.bookedBy && a.bookedBy !== a.clientName ? `la cita de ${a.clientName}` : 'tu cita'} del ${fmtLong(s.startsAt)} quedó confirmada ✅ Te espero.`)}`}>Avisar por WhatsApp</a>
                                     )}
+                                    {a.confirmed && <button className="btn ghost" onClick={() => setAvisoFor(avisoFor === a.id ? null : a.id)}>{a.notice ? 'Aviso ✓' : 'Avisar'}</button>}
                                     {asking === a.id ? null : <button className="btn ghost danger" onClick={() => setAsking(a.id)}>Cancelar</button>}
                                   </div>
                                 )}
                               </div>
+                              {avisoFor === a.id && (
+                                <div className="avisos" role="group" aria-label="Avisar al cliente">
+                                  <span className="avisos-t">Avisar al cliente</span>
+                                  {[5, 10, 15, 20].map((m) => <button key={m} className="chip" onClick={() => sendNotice(a.id, 'late', m)}>Voy {m} min tarde</button>)}
+                                  <button className="chip" onClick={() => sendNotice(a.id, 'early')}>Puedes venir ya</button>
+                                  {a.notice && <button className="chip" onClick={() => sendNotice(a.id, 'clear')}>Quitar aviso</button>}
+                                </div>
+                              )}
                               {asking === a.id && (
                                 <CancelForm key={a.id} defaultOpen onConfirm={(r) => cancel(a.id, r)} onAbort={() => setAsking(null)} />
                               )}

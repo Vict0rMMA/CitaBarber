@@ -4,7 +4,7 @@ export type Slot = {
   time: string; // HH:MM hora Colombia
   startsAt: string; // ISO UTC
   status: SlotStatus;
-  appointment?: { id: string; clientName: string; clientPhone: string; confirmed: boolean; bookedBy?: string };
+  appointment?: { id: string; clientName: string; clientPhone: string; confirmed: boolean; bookedBy?: string; notice?: 'late' | 'early' | null };
 };
 
 export type Barber = { id: string; name: string };

@@ -32,6 +32,7 @@ export const POST = (req: Request) =>
         confirmed: d.get('confirmed') === true,
         cancelled: d.get('status') === 'cancelled',
         reason: d.get('status') === 'cancelled' ? (d.get('cancelReason') as string) ?? '' : '',
+        notice: d.get('status') === 'booked' ? d.get('notice') ?? null : null,
         barberName: names.get(d.get('barberId') as string) ?? 'Barbero',
       })).sort((x, y) => x.startsAt.localeCompare(y.startsAt)),
     });

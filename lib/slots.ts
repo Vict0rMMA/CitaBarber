@@ -44,7 +44,7 @@ export async function getDay(barberId: string, date: string, withClients = false
         startsAt: start.toISOString(),
         status: a ? 'booked' : start.getTime() <= now ? 'past' : 'free',
         ...(a && withClients
-          ? { appointment: { id: a.id, clientName: a.get('clientName'), clientPhone: a.get('clientPhone'), confirmed: a.get('confirmed') === true, bookedBy: a.get('bookedBy') } }
+          ? { appointment: { id: a.id, clientName: a.get('clientName'), clientPhone: a.get('clientPhone'), confirmed: a.get('confirmed') === true, bookedBy: a.get('bookedBy'), notice: a.get('notice')?.kind ?? null } }
           : {}),
       });
     }
