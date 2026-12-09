@@ -953,3 +953,8 @@ body:has(.mine) .mine { padding-top: 28px; }
 /* El brillo de la ficha central ya no anima sombras (pesado): solo opacidad */
 .band-medal { animation: none; box-shadow: 0 0 26px -4px #2f6bffaa, 0 0 60px -14px #2f6bff88, inset 0 1px 0 #ffffff33; }
 .band-medal::after { animation: bandring 3s ease-out infinite; }
+
+/* Solo se animan el poste, la máquina y las tijeras de la portada (y los avisos). Todo lo demás queda quieto. */
+.brand svg, .d-scissors, body::before, body::after, .hglow, .hsheen, .art::after,
+.band, .band *, .band::before, .band *::before, .band *::after { animation: none !important; }
+.band-rule { background-position: 0 0; }
