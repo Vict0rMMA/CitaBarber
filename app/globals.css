@@ -854,3 +854,14 @@ body:has(.mine) .mine { padding-top: 28px; }
   .hero2 { min-height: calc(100vh - 104px - env(safe-area-inset-top)); min-height: calc(100svh - 104px - env(safe-area-inset-top)); align-content: space-between; }
   .band { padding-top: 64px; }
 }
+
+/* Celular: ilustración más grande (llena el hueco) y botón de acceso en una sola línea */
+.nav-link { white-space: nowrap; }
+@media (max-width: 640px) {
+  .nav-link { font-size: .92rem; padding: 8px 14px; }
+  .art { height: 240px; margin-top: 10px; }
+  .art::after { width: 230px; }
+  .pole2 { height: 178px !important; width: 50px !important; }
+  .pole-cap { width: 70px !important; height: 16px !important; }
+  .hero-art { max-width: 240px; margin-left: -8px; }
+}
