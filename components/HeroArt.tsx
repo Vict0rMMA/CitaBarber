@@ -21,9 +21,9 @@ export function HeroArt() {
         <g transform="translate(40 70) rotate(-9 60 150)">
           <g className="clip-buzz">
             <rect x="8" y="46" width="104" height="250" rx="46" fill="url(#body)" />
-            <path d="M22 110 C 14 190, 22 250, 44 286" fill="none" stroke="#ff4d63" strokeWidth="6" strokeLinecap="round" />
-            <path d="M98 110 C 106 190, 98 250, 76 286" fill="none" stroke="#ff4d63" strokeWidth="6" strokeLinecap="round" />
-            <rect x="44" y="120" width="32" height="56" rx="9" fill="#ff4d63" />
+            <path d="M22 110 C 14 190, 22 250, 44 286" fill="none" stroke="#4a7cf0" strokeWidth="6" strokeLinecap="round" />
+            <path d="M98 110 C 106 190, 98 250, 76 286" fill="none" stroke="#4a7cf0" strokeWidth="6" strokeLinecap="round" />
+            <rect x="44" y="120" width="32" height="56" rx="9" fill="#4a7cf0" />
             <path d="M52 136h16M52 148h16M52 160h16" stroke="#7a1020" strokeWidth="3" strokeLinecap="round" />
             <rect x="50" y="276" width="20" height="6" rx="3" fill="#ffffff22" />
             <rect x="26" y="30" width="68" height="24" rx="6" fill="#0d1017" />
@@ -41,12 +41,12 @@ export function HeroArt() {
           <g className="sc-half a">
             <path d="M-9 10 L9 10 L3 -190 L-1 -190 Z" fill="url(#steel)" />
             <path d="M-7 6 L7 6 L-18 84 L-40 80 Z" fill="#c9d1e0" />
-            <circle cx="-36" cy="112" r="30" fill="none" stroke="#ff4d63" strokeWidth="11" />
+            <circle cx="-36" cy="112" r="30" fill="none" stroke="#4a7cf0" strokeWidth="11" />
           </g>
           <g className="sc-half b">
             <path d="M-9 10 L9 10 L1 -190 L-3 -190 Z" fill="url(#steel)" />
             <path d="M-7 6 L7 6 L40 80 L18 84 Z" fill="#c9d1e0" />
-            <circle cx="36" cy="112" r="30" fill="none" stroke="#3b63d6" strokeWidth="11" />
+            <circle cx="36" cy="112" r="30" fill="none" stroke="#9db9ff" strokeWidth="11" />
           </g>
           <circle r="9" fill="#e9edf5" stroke="#8d97ab" strokeWidth="3" />
         </g>
