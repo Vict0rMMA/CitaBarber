@@ -885,3 +885,9 @@ body:has(.mine) .mine { padding-top: 28px; }
 .band-medal::before, .band-medal::after { border-radius: 40px; }
 .band-medal svg { position: relative; z-index: 1; }
 @media (max-width: 520px) { .band { gap: 10px; } .band-ico { width: 64px; height: 64px; border-radius: 21px; } .band-ico svg { width: 40px; height: 52px; } .band-ico.b svg { width: 46px; height: 46px; } .band-medal { width: 86px; height: 86px; border-radius: 28px; } .band-medal::before, .band-medal::after { border-radius: 34px; } .band-medal .d-scissors { width: 52px; height: 52px; } }
+
+/* Pie de página limpio: título arriba, tres enlaces en una fila */
+.foot { flex-direction: column; align-items: flex-start; gap: 14px; }
+.foot-links { justify-content: flex-start; flex-wrap: nowrap; }
+.foot-links a { padding: 8px 16px; }
+@media (max-width: 899px) { .foot { padding-bottom: 120px; } }
