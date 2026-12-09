@@ -65,13 +65,13 @@ export default async function Home() {
               <linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2a2d36" /><stop offset="1" stopColor="#08090c" /></linearGradient>
             </defs></svg>
             <span className="band-ico side a">
-              <svg viewBox="0 0 48 48" width="34" height="34"><g transform="rotate(18 24 24)"><rect x="17" y="4" width="14" height="8" rx="1.5" fill="url(#bm)" /><path d="M19 4v5M22 4v5M25 4v5M28 4v5" stroke="#3a3f4b" strokeWidth="1.2" /><rect x="14" y="11" width="20" height="33" rx="7" fill="url(#bd)" stroke="url(#bm)" strokeWidth="2" /><rect x="22.3" y="21" width="3.4" height="10" rx="1.7" fill="#7fb0ff" /></g></svg>
+              <svg viewBox="6 0 36 48" width="44" height="58"><g transform="rotate(14 24 24)"><rect x="16" y="2" width="16" height="9" rx="1.5" fill="url(#bm)" /><path d="M18.5 2v6M21.5 2v6M24.5 2v6M27.5 2v6M30 2v6" stroke="#2b2f3a" strokeWidth="1.3" strokeLinecap="round" /><rect x="13" y="10" width="22" height="36" rx="8" fill="url(#bd)" stroke="url(#bm)" strokeWidth="2.2" /><path d="M17 16c0 6 0 14 1 24" stroke="#ffffff22" strokeWidth="2" strokeLinecap="round" fill="none" /><rect x="21.8" y="20" width="4.4" height="13" rx="2.2" fill="#8cb8ff" /><rect x="21.8" y="20" width="4.4" height="13" rx="2.2" fill="none" stroke="#3d7bff" strokeWidth="1" /></g></svg>
             </span>
             <span className="band-medal">
-              <svg className="d-scissors" viewBox="0 0 48 48" width="46" height="46"><polygon points="11,4 15,3 27.5,25 22.5,28.5" fill="url(#bm)" /><polygon points="37,4 33,3 20.5,25 25.5,28.5" fill="url(#bm)" /><path d="M23 27l9 8M25 27l-9 8" stroke="url(#bm)" strokeWidth="3" strokeLinecap="round" /><circle cx="33" cy="38.5" r="5.2" fill="none" stroke="url(#bm)" strokeWidth="3" /><circle cx="15" cy="38.5" r="5.2" fill="none" stroke="url(#bm)" strokeWidth="3" /><circle cx="24" cy="26.5" r="1.7" fill="#4a5060" /></svg>
+              <svg className="d-scissors" viewBox="0 0 48 48" width="60" height="60"><polygon points="11,4 15,3 27.5,25 22.5,28.5" fill="url(#bm)" /><polygon points="37,4 33,3 20.5,25 25.5,28.5" fill="url(#bm)" /><path d="M23 27l9 8M25 27l-9 8" stroke="url(#bm)" strokeWidth="3" strokeLinecap="round" /><circle cx="33" cy="38.5" r="5.2" fill="none" stroke="url(#bm)" strokeWidth="3" /><circle cx="15" cy="38.5" r="5.2" fill="none" stroke="url(#bm)" strokeWidth="3" /><circle cx="24" cy="26.5" r="1.7" fill="#4a5060" /></svg>
             </span>
             <span className="band-ico side b">
-              <svg viewBox="0 0 48 48" width="34" height="34"><g transform="rotate(-35 24 24)"><rect x="5" y="13" width="38" height="9" rx="3" fill="url(#bm)" />{[0,1,2,3,4,5,6,7,8,9].map(i => <rect key={i} x={7 + i * 3.6} y="21" width="2" height="13" rx="1" fill="url(#bm)" />)}</g></svg>
+              <svg viewBox="0 0 48 48" width="54" height="54"><g transform="rotate(-35 24 24)"><rect x="5" y="13" width="38" height="9" rx="3" fill="url(#bm)" />{[0,1,2,3,4,5,6,7,8,9].map(i => <rect key={i} x={7 + i * 3.6} y="21" width="2" height="13" rx="1" fill="url(#bm)" />)}</g></svg>
             </span>
             <span className="band-rule r" />
           </div>
