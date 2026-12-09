@@ -13,7 +13,6 @@ export default async function Home() {
   const init = await getPublicInit();
   return (
     <>
-      <a href="#reservar" className="skip">Ir a reservar</a>
       <nav className="nav" aria-label="Principal">
         <Brand />
         <div className="nav-links">
