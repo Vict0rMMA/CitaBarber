@@ -60,14 +60,18 @@ export default async function Home() {
         <div className="wrap">
           <div className="band" aria-hidden>
             <span className="band-rule l" />
+            <svg width="0" height="0" style={{ position: 'absolute' }} focusable="false"><defs>
+              <linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f6f8fb" /><stop offset=".45" stopColor="#a4adbc" /><stop offset=".7" stopColor="#e9ecf2" /><stop offset="1" stopColor="#7d8696" /></linearGradient>
+              <linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2a2d36" /><stop offset="1" stopColor="#08090c" /></linearGradient>
+            </defs></svg>
             <span className="band-ico side a">
-              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="4" rx="1" /><path d="M8 6h8l-1 14a3 3 0 0 1-6 0L8 6Z" /><path d="M10.5 10h3M10.5 13h3" /></svg>
+              <svg viewBox="0 0 48 48" width="34" height="34"><g transform="rotate(18 24 24)"><rect x="17" y="4" width="14" height="8" rx="1.5" fill="url(#bm)" /><path d="M19 4v5M22 4v5M25 4v5M28 4v5" stroke="#3a3f4b" strokeWidth="1.2" /><rect x="14" y="11" width="20" height="33" rx="7" fill="url(#bd)" stroke="url(#bm)" strokeWidth="2" /><rect x="22.3" y="21" width="3.4" height="10" rx="1.7" fill="#7fb0ff" /></g></svg>
             </span>
             <span className="band-medal">
-              <svg className="d-scissors" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12" /></svg>
+              <svg className="d-scissors" viewBox="0 0 48 48" width="46" height="46"><polygon points="11,4 15,3 27.5,25 22.5,28.5" fill="url(#bm)" /><polygon points="37,4 33,3 20.5,25 25.5,28.5" fill="url(#bm)" /><path d="M23 27l9 8M25 27l-9 8" stroke="url(#bm)" strokeWidth="3" strokeLinecap="round" /><circle cx="33" cy="38.5" r="5.2" fill="none" stroke="url(#bm)" strokeWidth="3" /><circle cx="15" cy="38.5" r="5.2" fill="none" stroke="url(#bm)" strokeWidth="3" /><circle cx="24" cy="26.5" r="1.7" fill="#4a5060" /></svg>
             </span>
             <span className="band-ico side b">
-              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="8" width="18" height="6" rx="2" /><path d="M6 14v4M9 14v4M12 14v4M15 14v4M18 14v4" /></svg>
+              <svg viewBox="0 0 48 48" width="34" height="34"><g transform="rotate(-35 24 24)"><rect x="5" y="13" width="38" height="9" rx="3" fill="url(#bm)" />{[0,1,2,3,4,5,6,7,8,9].map(i => <rect key={i} x={7 + i * 3.6} y="21" width="2" height="13" rx="1" fill="url(#bm)" />)}</g></svg>
             </span>
             <span className="band-rule r" />
           </div>
