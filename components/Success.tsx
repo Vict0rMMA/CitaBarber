@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { downloadIcs } from '@/lib/calendar';
 import { fmtLong } from '@/lib/time';
@@ -47,6 +48,7 @@ export function Success({ bookings, onClose }: { bookings: Booked[]; onClose: ()
           >
             Agregar al calendario
           </button>
+          <Link href="/mi-cita" className="btn ghost block">Ver si ya me aceptó</Link>
           <button ref={btn} className="btn ghost block" onClick={onClose}>Listo</button>
         </div>
       </div>
