@@ -801,3 +801,25 @@ body:has(.mine) .mine { padding-top: 28px; }
   .pole-cap { width: 52px !important; height: 13px !important; }
   .hero-art { max-width: 168px; margin-left: -6px; }
 }
+
+/* Reserva como protagonista: encabezado centrado y asistente más ancho en pantallas grandes */
+#reservar .sec-head { text-align: center; }
+#reservar .sec-head h2 { font-size: clamp(1.9rem, 6vw, 2.6rem); font-weight: 800; }
+@media (min-width: 760px) { .wiz { max-width: 720px; } }
+
+/* Accesos a Mi cita y Preguntas, debajo de la reserva */
+.more { display: grid; gap: 12px; max-width: 720px; width: 100%; margin: 28px auto 0; }
+@media (min-width: 640px) { .more { grid-template-columns: 1fr 1fr; } }
+.more-card { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); box-shadow: var(--sh); -webkit-tap-highlight-color: transparent; transition: transform .15s var(--ease), border-color .15s; }
+.more-card:active { transform: scale(.98); }
+@media (hover: hover) { .more-card:hover { border-color: var(--brass); transform: translateY(-2px); } }
+.more-ico { flex: none; width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #3b6fe0, #14306b); }
+.more-ico.ok { background: linear-gradient(135deg, #2fa36b, #0b3a22); }
+.more-t { flex: 1; display: grid; min-width: 0; }
+.more-t b { font-size: 1.08rem; font-weight: 800; letter-spacing: -.01em; }
+.more-t small { color: var(--muted); font-size: .86rem; }
+.more-go { color: var(--brass); font-size: 1.3rem; }
+.faq-page { max-width: 720px; margin-inline: auto; padding-top: 40px; }
+.faq-cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 18px 0 56px; }
+.faq-cta .btn:not(.ghost) { background: var(--brass); color: var(--on-brass); }
+.band, .divider { display: none; }
