@@ -2,7 +2,7 @@
 export function HeroArt() {
   const teeth = Array.from({ length: 9 }, (_, i) => 6 + i * 7);
   return (
-    <svg className="hero-art" viewBox="0 0 420 420" aria-hidden focusable="false">
+    <svg className="hero-art" viewBox="34 0 330 420" aria-hidden focusable="false">
       <defs>
         <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#8d97ab" />

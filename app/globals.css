@@ -924,3 +924,8 @@ body:has(.mine) .mine { padding-top: 28px; }
   .band-medal .d-scissors { width: 88px; height: 88px; }
   .band-rule { height: 12px; }
 }
+
+/* Ilustración centrada: poste + herramientas como un solo grupo */
+.art { gap: 14px; }
+.hero-art { margin-left: 0 !important; }
+@media (max-width: 640px) { .hero-art { max-width: 200px; } .art::after { width: min(92%, 290px); } }
