@@ -848,3 +848,9 @@ body:has(.mine) .mine { padding-top: 28px; }
 .foot-links a:nth-child(2) { color: var(--blue); }
 .foot-links a:nth-child(3) { color: #fff; background: #14633a; border-color: #14633a; }
 .foot-links a:nth-child(4) { color: var(--on-brass); background: var(--brass); border-color: var(--brass); }
+
+/* Celular: la portada llena la primera pantalla; lo de abajo solo aparece al deslizar */
+@media (max-width: 640px) {
+  .hero2 { min-height: calc(100vh - 104px - env(safe-area-inset-top)); min-height: calc(100svh - 104px - env(safe-area-inset-top)); align-content: space-between; }
+  .band { padding-top: 64px; }
+}
