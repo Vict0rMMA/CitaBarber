@@ -784,3 +784,20 @@ body:has(.mine) .mine { padding-top: 28px; }
 .band-ico.a svg { animation: wiggle 2.4s ease-in-out infinite; }
 .band-ico.b svg { animation: wiggle 2.4s ease-in-out -1.2s infinite; }
 @keyframes wiggle { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+
+/* Portada en celular: más compacta y ordenada */
+@media (max-width: 640px) {
+  .hero2 { padding: 24px 18px 18px; gap: 6px; border-radius: 24px; }
+  .hero-copy { gap: 14px; }
+  .hero2 h1 { font-size: 2.2rem; line-height: 1.04; }
+  .lead { font-size: .98rem; line-height: 1.45; max-width: none; }
+  .steps-inline { display: none; }
+  .cta-row { gap: 8px; }
+  .slots-now { gap: 8px; }
+  .slots-now .list a:nth-child(n+4) { display: none; }
+  .art { height: 148px; margin-top: 4px; }
+  .art::after { width: 150px; }
+  .pole2 { height: 124px !important; width: 38px !important; }
+  .pole-cap { width: 52px !important; height: 13px !important; }
+  .hero-art { max-width: 168px; margin-left: -6px; }
+}
