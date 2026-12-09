@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Perf } from '@/components/Perf';
 import { UpdateWatcher } from '@/components/UpdateWatcher';
 import './globals.css';
 
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <UpdateWatcher />
+        <Perf />
       </body>
     </html>
   );

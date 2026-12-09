@@ -945,3 +945,11 @@ body:has(.mine) .mine { padding-top: 28px; }
 .heads.early b { color: #2fa36b; }
 .avisos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0 2px; }
 .avisos-t { flex-basis: 100%; font-size: .85rem; font-weight: 700; color: var(--muted); }
+
+/* Rendimiento: nada se anima fuera de pantalla; en celulares modestos las animaciones decorativas se apagan */
+.offscreen, .offscreen *, .offscreen::before, .offscreen::after, .offscreen *::before, .offscreen *::after { animation-play-state: paused !important; }
+.lite .band *, .lite .band::before, .lite .band *::before, .lite .band *::after, .lite .art *, .lite .art::after, .lite .hero-bg, .lite .hero-bg * { animation: none !important; }
+.lite .band-medal { box-shadow: 0 0 26px -4px #2f6bffaa, inset 0 1px 0 #ffffff33; }
+/* El brillo de la ficha central ya no anima sombras (pesado): solo opacidad */
+.band-medal { animation: none; box-shadow: 0 0 26px -4px #2f6bffaa, 0 0 60px -14px #2f6bff88, inset 0 1px 0 #ffffff33; }
+.band-medal::after { animation: bandring 3s ease-out infinite; }
