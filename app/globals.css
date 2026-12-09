@@ -770,3 +770,19 @@ html { scroll-padding-top: 12px; }
 .mine-back { display: grid; justify-items: center; padding: 8px 0 56px; }
 .mine-back .btn { background: var(--brass); color: var(--on-brass); }
 body:has(.mine) .mine { padding-top: 28px; }
+
+/* Franja más colorida y con más movimiento */
+.band-rule { height: 10px; background: repeating-linear-gradient(-45deg, #9b1c2e 0 10px, #ffffff 10px 20px, #2456d6 20px 30px, #ffffff 30px 40px, #14633a 40px 50px, #ffffff 50px 60px); background-size: 84.85px 100%; animation: bandmove .9s linear infinite; opacity: 1; box-shadow: 0 0 18px -4px #2f6bff88; }
+.band-rule.r { animation-direction: reverse; }
+@keyframes bandmove { to { background-position: 84.85px 0; } }
+.band-medal { animation: medalglow 4s ease-in-out infinite; }
+@keyframes medalglow {
+  0%, 100% { background: linear-gradient(145deg, #2f6bff, #0a1a4a); box-shadow: 0 18px 36px -14px #2f6bff, inset 0 0 0 3px #ffffff26; }
+  33% { background: linear-gradient(145deg, #c4344a, #4a0e18); box-shadow: 0 18px 36px -14px #c4344a, inset 0 0 0 3px #ffffff26; }
+  66% { background: linear-gradient(145deg, #2fa36b, #0b3a22); box-shadow: 0 18px 36px -14px #2fa36b, inset 0 0 0 3px #ffffff26; }
+}
+.band-ico.a { animation: bandfloat 3s ease-in-out infinite; }
+.band-ico.b { animation: bandfloat 3s ease-in-out -1.5s infinite; }
+.band-ico.a svg { animation: wiggle 2.4s ease-in-out infinite; }
+.band-ico.b svg { animation: wiggle 2.4s ease-in-out -1.2s infinite; }
+@keyframes wiggle { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
