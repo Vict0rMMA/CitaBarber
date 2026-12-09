@@ -910,3 +910,17 @@ body:has(.mine) .mine { padding-top: 28px; }
 .foot-links a:nth-child(1), .foot-links a:nth-child(2) { color: var(--blue); font-weight: 800; }
 .foot-links a:nth-child(3) { background: transparent; border-color: transparent; color: var(--muted); font-weight: 600; font-size: .85rem; text-decoration: underline; text-underline-offset: 3px; }
 .foot-links a:nth-child(3):hover { transform: none; color: var(--text); }
+
+/* Franja v4 (pantallas grandes): más presencia, profundidad y resplandor */
+.band::before { content: ''; position: absolute; left: 50%; top: 50%; width: min(620px, 90%); height: 180px; translate: -50% -30%; background: radial-gradient(closest-side, #2f6bff40, transparent); pointer-events: none; z-index: 0; }
+.band > * { position: relative; z-index: 1; }
+@media (min-width: 900px) {
+  .band { gap: 26px; padding-top: 70px; }
+  .band-ico { width: 112px; height: 112px; border-radius: 34px; }
+  .band-ico svg { width: 62px; height: 80px; }
+  .band-ico.b svg { width: 74px; height: 74px; }
+  .band-medal { width: 148px; height: 148px; border-radius: 46px; }
+  .band-medal::before, .band-medal::after { border-radius: 54px; inset: -8px; }
+  .band-medal .d-scissors { width: 88px; height: 88px; }
+  .band-rule { height: 12px; }
+}
